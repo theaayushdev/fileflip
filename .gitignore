@@ -1,0 +1,7 @@
+node_modules/
+*.tgz
+# outputs from trying the samples
+docs/samples/*
+!docs/samples/id-front.png
+!docs/samples/id-back.jpg
+!docs/samples/id-card.pdf

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'" />
+  <title>fileflip</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="panel" id="panel">
+    <header class="titlebar">
+      <span class="brand">fileflip</span>
+      <button class="close" id="close" title="Close (Esc)" aria-label="Close">
+        <svg viewBox="0 0 12 12" width="10" height="10"><path d="M2 2l8 8M10 2l-8 8" /></svg>
+      </button>
+    </header>
+
+    <section class="stage">
+      <!-- the "file" box from the sketch -->
+      <div class="filebox" id="filebox">
+        <div class="empty" id="empty">
+          <svg class="doc" viewBox="0 0 40 48" width="34" height="40"><path d="M6 2h20l10 10v32a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" /><path d="M26 2v10h10" /></svg>
+          <p>Drop files here</p>
+          <span>PDF, Word, images</span>
+        </div>
+        <div class="single" id="single" hidden>
+          <div class="badge" id="badge">PDF</div>
+          <p class="name" id="single-name"></p>
+          <span class="meta" id="single-meta"></span>
+        </div>
+        <div class="multi" id="multi" hidden>
+          <div class="multi-head">
+            <span id="multi-count"></span>
+            <button class="link" id="reverse" title="Reverse order">
+              <svg viewBox="0 0 14 14" width="12" height="12"><path d="M4 2v10M1.5 9.5L4 12l2.5-2.5M10 12V2M7.5 4.5L10 2l2.5 2.5" /></svg>
+              Swap order
+            </button>
+          </div>
+          <ol id="list"></ol>
+        </div>
+      </div>
+
+      <svg class="wires" id="wires" aria-hidden="true"></svg>
+
+      <!-- the three outputs -->
+      <div class="targets" id="targets">
+        <button class="target" data-target="pdf" data-key="1">
+          <span class="label">PDF</span>
+          <span class="hint" data-hint="pdf">Merge into one PDF</span>
+          <kbd>1</kbd>
+        </button>
+        <button class="target" data-target="docx" data-key="2">
+          <span class="label">DOCX</span>
+          <span class="hint" data-hint="docx">Word document</span>
+          <kbd>2</kbd>
+        </button>
+        <div class="target-group">
+          <button class="target" data-target="img" data-key="3">
+            <span class="label">IMG</span>
+            <span class="hint" data-hint="img">One image</span>
+            <kbd>3</kbd>
+          </button>
+          <div class="sizes" role="radiogroup" aria-label="Maximum image size" id="sizes">
+            <span class="sizes-label">Max</span>
+            <button data-kb="0">Off</button>
+            <button data-kb="100">100K</button>
+            <button data-kb="200">200K</button>
+            <button data-kb="300">300K</button>
+            <button data-kb="500">500K</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="status" id="status">
+      <span id="status-text">Pick a format — or press 1, 2, 3</span>
+      <button class="link" id="reveal" hidden>Show in folder</button>
+    </footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

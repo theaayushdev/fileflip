@@ -1,0 +1,48 @@
+{
+  "name": "fileflip",
+  "version": "0.1.0",
+  "description": "Select files, press a shortcut, flip them to PDF, DOCX or an image.",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "samples": "node scripts/make-samples.js",
+    "media": "node scripts/make-media.js"
+  },
+  "keywords": [
+    "pdf",
+    "docx",
+    "convert",
+    "image",
+    "shortcut",
+    "electron",
+    "linux",
+    "windows"
+  ],
+  "author": "",
+  "license": "AGPL-3.0-or-later",
+  "dependencies": {
+    "docx": "^9.16.2",
+    "electron": "^45.7.0",
+    "mupdf": "^1.28.6",
+    "pdf-lib": "^1.17.1",
+    "sharp": "^0.35.6"
+  },
+  "type": "module",
+  "bin": {
+    "fileflip": "bin/fileflip.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/theaayushdev/fileflip.git"
+  },
+  "homepage": "https://github.com/theaayushdev/fileflip#readme"
+}
