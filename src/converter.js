@@ -209,6 +209,22 @@ export async function toDocx(files) {
   return out;
 }
 
+/** A small preview of a result for the back of the card: JPEG data URL, or null (e.g. DOCX). */
+export async function thumbnail(file, side = 360) {
+  const kind = kindOf(file);
+  let src;
+  if (kind === "image") src = fs.readFileSync(file);
+  else if (kind === "pdf") {
+    const doc = mupdf.Document.openDocument(fs.readFileSync(file), "application/pdf");
+    const page = doc.loadPage(0);
+    const [x0, y0, x1, y1] = page.getBounds();
+    const scale = (side * 1.5) / Math.max(x1 - x0, y1 - y0);
+    src = Buffer.from(page.toPixmap(mupdf.Matrix.scale(scale, scale), mupdf.ColorSpace.DeviceRGB, false, true).asPNG());
+  } else return null;
+  const jpg = await sharp(src).rotate().resize({ width: side, height: side, fit: "inside", withoutEnlargement: true }).flatten({ background: "#ffffff" }).jpeg({ quality: 82 }).toBuffer();
+  return "data:image/jpeg;base64," + jpg.toString("base64");
+}
+
 /** Files are used in the order given — the popup lets the user reorder them. */
 export async function convert(target, inputFiles, opts = {}) {
   const files = inputFiles.map((f) => path.resolve(f));

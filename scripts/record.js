@@ -17,7 +17,7 @@ export default async function record({ app, win }) {
   const js = (code) => wc.executeJavaScript(code);
   const capture = async () => (await wc.capturePage()).toPNG();
   const save = async (name) => fs.writeFileSync(path.join(OUT, name), await capture());
-  const setFiles = async (names) => { wc.send("files", names.map((n) => path.join(WORK, n))); await wait(350); };
+  const setFiles = async (names) => { wc.send("files", names.map((n) => path.join(WORK, n))); await wait(950); };
   const center = (sel) => js(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; })()`);
   const hover = async ([x, y]) => { wc.sendInputEvent({ type: "mouseMove", x, y }); await wait(220); };
   const click = async ([x, y]) => {
@@ -37,9 +37,9 @@ export default async function record({ app, win }) {
     await setFiles([]); await save(`${theme}-empty.png`);
     await setFiles(["id-card.pdf"]); await save(`${theme}-single.png`);
     await setFiles(["id-front.png", "id-back.jpg"]); await save(`${theme}-multi.png`);
-    await hover(await center('[data-target="img"]')); await save(`${theme}-hover.png`);
-    await click(await center('[data-target="img"]')); await waitStatus("ok"); await wait(200);
-    await hover(PARK); await save(`${theme}-saved.png`);
+    await hover(await center('[data-target="img"] .label')); await save(`${theme}-hover.png`);
+    await click(await center('[data-target="img"] .label')); await waitStatus("ok");
+    await hover(PARK); await wait(1400); await save(`${theme}-saved.png`); // after the card has flipped
     cleanOutputs();
   }
 
@@ -56,17 +56,17 @@ export default async function record({ app, win }) {
   // Scene 1: a 2-page PDF → one image under 300 KB
   await hover(PARK);
   await setFiles(["id-card.pdf"]);
-  const start = [470, 320];
+  const start = [380, 250];
   await key(1, start, 1400, { appear: true });
   const chip = await center('.sizes button[data-kb="300"]');
   // select the chip directly (synthetic hovers near the buttons can land on IMG)
   await js(`document.querySelector('.sizes button[data-kb="300"]').click()`); await wait(150);
   await key(1, chip, 500, { moveFrom: start });
   await key(1, chip, 300, { press: true });
-  const img = await center('[data-target="img"]');
+  const img = await center('[data-target="img"] .label');
   await hover(img); await key(1, img, 500, { moveFrom: chip });
   await click(img); await wait(60); await key(1, img, 500, { press: true });
-  await waitStatus("ok"); await wait(150);
+  await waitStatus("ok"); await wait(1300); // the card flips to the result
   await key(1, img, 2000);
   const saved = fs.readdirSync(WORK).find((f) => /^id-card\.jpg$/.test(f));
   frames.push({ result: saved && path.join(WORK, saved), scene: 2, ms: 3200 });
@@ -75,7 +75,7 @@ export default async function record({ app, win }) {
   await hover(PARK);
   await setFiles(["id-front.png", "id-back.jpg"]);
   await key(3, start, 1300, { appear: true });
-  const pdf = await center('[data-target="pdf"]');
+  const pdf = await center('[data-target="pdf"] .label');
   await hover(pdf); await key(3, pdf, 600, { moveFrom: start });
   await click(pdf); await wait(60); await key(3, pdf, 400, { press: true });
   await waitStatus("ok"); await wait(150);
