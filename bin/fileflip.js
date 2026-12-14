@@ -94,13 +94,22 @@ NoDisplay=false
 `);
   try { execFileSync("update-desktop-database", [path.dirname(linux.desktop)], { stdio: "ignore" }); } catch {}
 
+  // Files reads scripts-accels once per process and keeps running in the background after its
+  // windows close, so the shortcut stays dead until it restarts. Quit it; it relaunches on demand.
+  let filesReady = true;
+  try {
+    execFileSync("pgrep", ["-x", "nautilus"], { stdio: "ignore" }); // throws when Files isn't running: nothing to restart
+    try { execFileSync("nautilus", ["-q"], { stdio: "ignore", timeout: 5000 }); } catch { filesReady = false; }
+  } catch {}
+
   console.log(`✓ Set up for GNOME Files
 
   In Files: select files → Ctrl+Alt+C
             or right-click → Scripts → ${NAME}
   App menu: search "fileflip" to open the drop window
 
-  Close all Files windows once (or run: nautilus -q) so it picks up the shortcut.`);
+  ${filesReady ? "The shortcut works next time you open Files." : "Run: nautilus -q  (restarts Files so it picks up the shortcut)"}
+  The shortcut works in Files windows, not on Desktop icons (use right-click there).`);
 }
 
 function removeLinux() {

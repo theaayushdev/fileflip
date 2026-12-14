@@ -74,7 +74,7 @@ fileflip setup
 | **Right-click** | Right-click the files → **Scripts** → **Convert with fileflip** |
 | **Drag and drop** | Open **fileflip** from the app menu and drag files into the box |
 
-> After `fileflip setup`, restart Files once: `nautilus -q`. It runs in the background and only reads new shortcuts when it starts.
+> `fileflip setup` restarts Files (`nautilus -q`) for you: Files runs in the background and only reads new shortcuts when it starts. The shortcut works in Files windows; on Desktop icons use right-click → Scripts.
 >
 > The shortcut works inside the Files window. For files on the desktop, open fileflip from the app menu and drag them in.
 
@@ -127,18 +127,24 @@ Pages are scaled to the same height so they line up, with a white margin.
 |---|---|
 | <img src="docs/media/light-single.png" alt="One PDF selected, light mode" /> | <img src="docs/media/dark-single.png" alt="One PDF selected, dark mode" /> |
 | <img src="docs/media/light-multi.png" alt="Two files selected, light mode" /> | <img src="docs/media/dark-multi.png" alt="Two files selected, dark mode" /> |
-| <img src="docs/media/light-hover.png" alt="Hovering IMG, wire highlighted" /> | <img src="docs/media/dark-saved.png" alt="After saving, with Show in folder" /> |
+| <img src="docs/media/light-hover.png" alt="Pointing at IMG" /> | <img src="docs/media/dark-saved.png" alt="After saving, with Show in folder" /> |
 | <img src="docs/media/light-empty.png" alt="Empty drop window" /> | <img src="docs/media/dark-empty.png" alt="Empty drop window, dark" /> |
 
-The layout follows the original sketch: the **file box** on the left, with a line to each **output** on the right. The line to the option you point at lights up.
+The layout follows the original sketch: the **file card**, with three rounded bands on its right edge, **PDF**, **DOCX** and **IMG** from top to bottom. They slide out from behind the card when the popup opens, right where your mouse pointer is; the one you point at moves out a little.
 
-**Keys:** <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> (or <kbd>P</kbd> <kbd>D</kbd> <kbd>I</kbd>) pick PDF / DOCX / IMG · <kbd>Esc</kbd> closes.
+**Keys:** <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> (or <kbd>P</kbd> <kbd>D</kbd> <kbd>I</kbd>) pick PDF / DOCX / IMG · <kbd>↑</kbd> <kbd>↓</kbd> and <kbd>Enter</kbd> work too · <kbd>Esc</kbd> closes. Clicking outside the shapes also closes.
 
-**After saving:** the status line shows the file name and size, with **Show in folder**. The popup closes by itself after 4 seconds, unless your pointer is on it.
+**After saving, the card flips over** and its back shows the result: a preview of the image or the PDF's first page, its name and size. From there:
+
+- **Drag the preview** straight into a chat, an email or an upload form.
+- **Phone** shows a QR code. Scan it with a phone on the same Wi-Fi and the file downloads there. The link is random, serves only that one file, and stops when you close the popup (or after 10 minutes).
+- **Folder** opens the folder with the file selected. The arrow in the corner (or <kbd>←</kbd>) turns the card over again to convert to something else.
+
+**Just want it on your phone?** The front of the card has **Phone** too: it sends the original file(s) without converting. With several files the phone gets a small page with one link per file.
 
 **Options that don't apply are greyed out.** For example, PDF → PDF on a single PDF shows "Already a PDF".
 
-**Glass:** macOS uses real vibrancy and Windows 11 uses acrylic blur. Linux can't blur what's behind a window, so it draws a frosted panel instead. All three follow the system light/dark setting.
+**Look:** black and white only, following the system light/dark setting: solid shapes with hairline edges. The band you point at inverts.
 
 ---
 

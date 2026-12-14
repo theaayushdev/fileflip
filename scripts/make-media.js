@@ -19,14 +19,14 @@ for (const f of fs.readdirSync(path.join(ROOT, "docs/samples"))) fs.copyFileSync
 
 // 1. record
 console.log("recording…");
-execFileSync(require("electron"), ["--no-sandbox", ROOT], {
+execFileSync(require("electron"), ["--no-sandbox", `--user-data-dir=${path.join(TMP, "profile")}`, ROOT], {
   stdio: ["ignore", "ignore", "inherit"],
-  env: { ...process.env, FILEFLIP_SCRIPT: path.join(ROOT, "scripts/record.js"), FILEFLIP_OUT: RAW, FILEFLIP_WORK: WORK, FILEFLIP_NODE: process.execPath },
+  env: { ...process.env, FILEFLIP_NO_OVERLAY: "1", FILEFLIP_SCRIPT: path.join(ROOT, "scripts/record.js"), FILEFLIP_OUT: RAW, FILEFLIP_WORK: WORK, FILEFLIP_NODE: process.execPath },
   timeout: 120_000,
 });
 
 // 2. screenshots on a quiet backdrop
-const W = 1280, H = 720, SCALE = 1.5;
+const W = 1280, H = 720, SCALE = 1; // popup is 512×456 and fits under the captions at 1:1
 const backdrop = (theme, w, h) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
   <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">${theme === "dark"
     ? '<stop offset="0" stop-color="#2b3140"/><stop offset="1" stop-color="#151821"/>'
@@ -35,10 +35,10 @@ const backdrop = (theme, w, h) => Buffer.from(`<svg xmlns="http://www.w3.org/200
 
 for (const f of fs.readdirSync(RAW).filter((f) => f.endsWith(".png"))) {
   const theme = f.startsWith("dark") ? "dark" : "light";
-  const win = await sharp(path.join(RAW, f)).resize({ width: Math.round(560 * 1.25) }).toBuffer();
+  const win = await sharp(path.join(RAW, f)).resize({ width: 512 }).toBuffer();
   const { width, height } = await sharp(win).metadata();
-  await sharp(backdrop(theme, width + 120, height + 100))
-    .composite([{ input: win, left: 60, top: 50 }])
+  await sharp(backdrop(theme, width + 40, height + 20))
+    .composite([{ input: win, left: 20, top: 10 }])
     .png().toFile(path.join(MEDIA, f));
 }
 console.log("screenshots done");
@@ -58,8 +58,8 @@ const caption = (scene) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" 
 const cursorSvg = (pressed) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="48" viewBox="0 0 20 24">
   <path d="M2 1.5v17.2l4.3-4.1 2.8 6.6 2.9-1.2-2.8-6.5h6z" fill="#111" stroke="#fff" stroke-width="1.3" stroke-linejoin="round" transform="${pressed ? "translate(10 12) scale(.88) translate(-10 -12)" : ""}"/></svg>`);
 const BG = await sharp(backdrop("light", W, H)).png().toBuffer();
-const POP_W = Math.round(560 * SCALE), POP_H = Math.round(340 * SCALE);
-const POP_X = Math.round((W - POP_W) / 2), POP_Y = 150;
+const POP_W = Math.round(512 * SCALE), POP_H = Math.round(456 * SCALE);
+const POP_X = Math.round((W - POP_W) / 2), POP_Y = 190;
 
 let n = 0;
 async function frame(layers) {
