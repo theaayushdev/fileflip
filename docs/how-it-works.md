@@ -101,9 +101,9 @@ electron [--no-sandbox] <fileflip folder> <files…>     env FILEFLIP_NODE=<path
 Frameless and always on top. The popup is 512 × 456 and opens with the **file card under the mouse pointer**, which is where you just clicked the file, kept inside the screen.
 
 - **Windows, macOS, Linux on X11:** the window is that size, moved to the pointer with `setPosition`.
-- **Linux on Wayland (GNOME):** apps can't place their own windows or read the pointer. So fileflip maximizes a transparent window over the work area, and the page moves the popup to the pointer. A window that appears under the pointer gets a mouse event about 50 ms after it is shown; positions from before the window reached its final size are dropped, so main sends `shown` once it is maximized and the page uses the next pointer position. If none arrives within 400 ms it stays centred. `FILEFLIP_NO_OVERLAY=1` turns this off.
+- **Linux on Wayland (GNOME):** Wayland apps can't place their own windows, so the launcher runs fileflip through XWayland (`--ozone-platform=x11`), where they can. XWayland only learns where the pointer is while it's over one of its windows, so main first flashes a see-through, unfocusable window over every screen for a few dozen milliseconds, reads the pointer, closes it, and places the popup there. Before, fileflip covered the whole screen with an invisible window instead; that swallowed every click elsewhere and blocked dragging files onto the popup.
 
-The window itself is fully **transparent** on every system: the page paints only the file card, the three bands and the size bar, so a system material (Windows acrylic, macOS vibrancy) would show as a rectangle around them and isn't used. A click on the empty space around the shapes closes the popup, like clicking outside it.
+The window itself is fully **transparent** on every system: the page paints only the file card, the three bands and the size bar, so a system material (Windows acrylic, macOS vibrancy) would show as a rectangle around them and isn't used. Clicking elsewhere doesn't close the popup, so you can keep working and drag files onto it; Esc or ✕ close it.
 
 The look is black and white only, following the system light/dark setting: solid shapes with hairline edges and soft shadows. The band under the pointer, and the one converting, inverts.
 
@@ -129,7 +129,7 @@ Animation is CSS only. On open the card fades up, then the bands slide out from 
 When a conversion succeeds the card turns over (a CSS 3D flip: two faces with `backface-visibility: hidden`).
 
 - **Preview:** the worker adds a small JPEG `thumb` (data URL) to its answer: the image itself, or the first page of a PDF rendered with mupdf. DOCX has no preview; the back shows a page icon.
-- **Drag out:** dragging the preview sends `drag-out` to main, which calls `webContents.startDrag({file, icon})`. On Wayland the overlay window would catch the drop itself, so main makes it click-through (`setIgnoreMouseEvents(true)` sets an empty input region) until `startDrag` returns, which is when the drag ends.
+- **Drag out:** dragging the preview sends `drag-out` to main, which calls `webContents.startDrag({file, icon})`. `startDrag` returns when the drag is over.
 - **Phone:** main starts an HTTP server on the machine's LAN address (Wi-Fi / Ethernet, skipping Docker, VM and VPN interfaces) on a random port. For one file it serves exactly one URL, `/<random token>/<file name>`, as a download. For several (Phone on the front of the card, which shares the originals) `/<token>/` is a small page linking `/<token>/<n>/<file name>` for each. Everything else is 404. The page shows the URL as a QR code (`qrcode` package, black on white so every phone camera reads it). The server stops on Back, on close, or after 10 minutes. The phone must be on the same network, and a firewall must allow incoming connections.
 
 ### Smart hints

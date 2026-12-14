@@ -37,8 +37,14 @@ function sandboxFlags() {
   return ["--no-sandbox"];
 }
 
+/** GNOME on Wayland won't let an app place its window. Under XWayland it may, so the popup can open
+ *  at the pointer as a normal-sized window (see "Window" in docs/how-it-works.md). */
+function displayFlags() {
+  return process.platform === "linux" && process.env.WAYLAND_DISPLAY ? ["--ozone-platform=x11"] : [];
+}
+
 function launch(args) {
-  const child = spawn(ELECTRON, [...sandboxFlags(), ROOT, ...args], {
+  const child = spawn(ELECTRON, [...sandboxFlags(), ...displayFlags(), ROOT, ...args], {
     detached: true,
     stdio: "ignore",
     env: { ...process.env, FILEFLIP_NODE: process.execPath },

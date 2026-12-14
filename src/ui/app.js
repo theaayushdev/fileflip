@@ -138,50 +138,7 @@ function stagger(opening) {
   const order = opening ? BANDS : [...BANDS].reverse();
   order.forEach((b, i) => (bandEl[b.target].style.transitionDelay = `${(opening ? 90 : 0) + i * 55}ms`));
 }
-// Wayland overlay: the window covers the screen; put the card under the pointer.
-// A window that appears under the pointer gets a mouse event about 50 ms after it is shown
-// (main sends "shown" once it is maximized). Positions from before the last resize are stale.
-const OVERLAY = new URLSearchParams(location.search).has("overlay");
-if (OVERLAY) document.body.classList.add("overlay");
-const CARD_CENTRE = { x: 124, y: 232 };
-let placed = !OVERLAY;
-let pointer = null;
-let shown = false;
-let waiting = null;
-addEventListener("resize", () => (pointer = null));
-const track = (e) => {
-  pointer = [e.clientX, e.clientY];
-  if (waiting) waiting();
-};
-addEventListener("mousemove", track, true);
-addEventListener("mouseover", track, true);
-api.onShown(() => { shown = true; if (waiting) waiting(); });
-
-function placeAt([x, y]) {
-  const st = $("stage"), m = 8;
-  st.style.left = Math.round(Math.min(Math.max(x - CARD_CENTRE.x, m), innerWidth - 512 - m)) + "px";
-  st.style.top = Math.round(Math.min(Math.max(y - CARD_CENTRE.y, m), innerHeight - 456 - m)) + "px";
-}
-function whenPlaced(fn) {
-  if (placed) return fn();
-  let timer = null;
-  const finish = () => {
-    waiting = null;
-    clearTimeout(timer);
-    if (pointer) placeAt(pointer);
-    placed = true;
-    fn();
-  };
-  waiting = () => {
-    if (!shown) return;
-    if (pointer) return finish();
-    if (!timer) timer = setTimeout(finish, 400); // no pointer event: stay centred
-  };
-  waiting();
-}
-
 function open() {
-  if (!placed) return whenPlaced(open);
   stagger(true);
   requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove("closed")));
   // after the opening, hover should react at once
@@ -191,7 +148,6 @@ function close() {
   if (busy) return;
   stagger(false);
   document.body.classList.add("closed");
-  if (OVERLAY) { placed = false; shown = false; pointer = null; } // shown again later: follow the pointer again
   setTimeout(() => api.close(), 380);
 }
 
@@ -382,10 +338,6 @@ $("result").addEventListener("dragstart", (e) => {
 api.onDragDone(() => { draggingOut = false; $("card").classList.remove("drag"); });
 api.onShareSent(() => { if (result) $("out-meta").textContent = "Sent to your phone ✓"; });
 
-// the window is transparent around the shapes: a click on empty space closes, like clicking outside
-document.addEventListener("mousedown", (e) => {
-  if (e.target === document.body || e.target === document.documentElement || e.target.id === "stage") close();
-});
 
 document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;

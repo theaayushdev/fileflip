@@ -132,7 +132,7 @@ Pages are scaled to the same height so they line up, with a white margin.
 
 The layout follows the original sketch: the **file card**, with three rounded bands on its right edge, **PDF**, **DOCX** and **IMG** from top to bottom. They slide out from behind the card when the popup opens, right where your mouse pointer is; the one you point at moves out a little.
 
-**Keys:** <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> (or <kbd>P</kbd> <kbd>D</kbd> <kbd>I</kbd>) pick PDF / DOCX / IMG · <kbd>↑</kbd> <kbd>↓</kbd> and <kbd>Enter</kbd> work too · <kbd>Esc</kbd> closes. Clicking outside the shapes also closes.
+**Keys:** <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> (or <kbd>P</kbd> <kbd>D</kbd> <kbd>I</kbd>) pick PDF / DOCX / IMG · <kbd>↑</kbd> <kbd>↓</kbd> and <kbd>Enter</kbd> work too · <kbd>Esc</kbd> closes.
 
 **After saving, the card flips over** and its back shows the result: a preview of the image or the PDF's first page, its name and size. From there:
 

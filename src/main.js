@@ -16,9 +16,9 @@ const TRAY_MODE = process.argv.includes("--tray"); // resident: owns the global 
 const HOTKEY = "Control+Alt+C";
 const WIN = { w: 512, h: 456 };     // matches .stage in ui/style.css
 const CARD = { x: 124, y: 232 };    // centre of the file card inside the stage: it opens under the pointer
-// GNOME on Wayland won't let an app place its window or read the pointer. There, the window covers
-// the work area (transparent) and the page puts the popup where the pointer first shows up.
-const OVERLAY = process.platform === "linux" && !!process.env.WAYLAND_DISPLAY && !process.env.FILEFLIP_NO_OVERLAY;
+// On a Wayland desktop the launcher runs us through XWayland (--ozone-platform=x11): there an app may
+// place its window, but XWayland only knows where the pointer is while it is over one of its windows.
+const XWAYLAND = process.platform === "linux" && !!process.env.WAYLAND_DISPLAY;
 
 if (process.platform === "linux") app.commandLine.appendSwitch("enable-transparent-visuals");
 
@@ -46,19 +46,60 @@ function addFiles(newFiles) {
   win?.webContents.send("files", files);
 }
 
-function createWindow() {
-  // Fully transparent everywhere: the page paints only the card and the three bands, so a system
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let probing = false;
+
+/** Where the pointer is. Under XWayland, flash a see-through window over every screen for a moment:
+ *  as soon as the pointer is over it, XWayland learns the real position. */
+async function pointer() {
+  const before = screen.getCursorScreenPoint();
+  if (!XWAYLAND) return before;
+  const all = screen.getAllDisplays().map((d) => d.bounds);
+  const x = Math.min(...all.map((b) => b.x)), y = Math.min(...all.map((b) => b.y));
+  const w = Math.max(...all.map((b) => b.x + b.width)) - x, h = Math.max(...all.map((b) => b.y + b.height)) - y;
+  probing = true;
+  const probe = new BrowserWindow({
+    x, y, width: w, height: h, show: false, frame: false, transparent: true, backgroundColor: "#00000000",
+    hasShadow: false, focusable: false, skipTaskbar: true, alwaysOnTop: true, enableLargerThanScreen: true,
+  });
+  try {
+    await probe.loadURL("data:text/html,<body style='background:transparent'></body>");
+    probe.showInactive();
+    let p = before;
+    for (let t = 0; t < 8; t++) { // usually right after ~30 ms
+      await wait(25);
+      p = screen.getCursorScreenPoint();
+      if (p.x !== before.x || p.y !== before.y) break;
+    }
+    return p;
+  } catch {
+    return before;
+  } finally {
+    probe.destroy();
+    probing = false;
+  }
+}
+
+/** Put the popup so the file card sits under the pointer, kept inside the screen. */
+function placeAt(p) {
+  const { workArea: wa } = screen.getDisplayNearestPoint(p);
+  const clamp = (v, lo, hi) => Math.round(Math.min(Math.max(v, lo), hi));
+  win.setPosition(clamp(p.x - CARD.x, wa.x, wa.x + wa.width - WIN.w), clamp(p.y - CARD.y, wa.y, wa.y + wa.height - WIN.h));
+}
+
+async function createWindow() {
+  const p = await pointer();
+  // Fully transparent: the page paints only the card, the bands and the size bar, so a system
   // material (acrylic / vibrancy) would show as a rectangle around them.
-  const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
   win = new BrowserWindow({
-    width: OVERLAY ? workArea.width : WIN.w,
-    height: OVERLAY ? workArea.height : WIN.h,
+    width: WIN.w,
+    height: WIN.h,
     transparent: true,
     backgroundColor: "#00000000",
     hasShadow: false,
     frame: false,
-    resizable: OVERLAY, // maximize() needs it
-    maximizable: OVERLAY,
+    resizable: false,
+    maximizable: false,
     fullscreenable: false,
     alwaysOnTop: true,
     skipTaskbar: TRAY_MODE,
@@ -67,21 +108,9 @@ function createWindow() {
     icon: path.join(here, "ui", "icon.png"),
     webPreferences: { preload: path.join(here, "preload.cjs"), sandbox: true, contextIsolation: true },
   });
-  win.loadFile(path.join(here, "ui", "index.html"), { query: OVERLAY ? { overlay: "1" } : {} });
+  win.loadFile(path.join(here, "ui", "index.html"));
   win.once("ready-to-show", () => {
-    if (OVERLAY) {
-      // tell the page once the window is on screen at its final size: only then are pointer positions right
-      let told = false;
-      const tell = () => { if (!told && win) { told = true; win.webContents.send("shown"); } };
-      win.once("maximize", () => setTimeout(tell, 30));
-      setTimeout(tell, 400);
-      win.maximize();
-    } else {
-      const cur = screen.getCursorScreenPoint();
-      const { workArea: wa } = screen.getDisplayNearestPoint(cur);
-      const clamp = (v, lo, hi) => Math.round(Math.min(Math.max(v, lo), hi));
-      win.setPosition(clamp(cur.x - CARD.x, wa.x, wa.x + wa.width - WIN.w), clamp(cur.y - CARD.y, wa.y, wa.y + wa.height - WIN.h));
-    }
+    placeAt(p);
     win.show();
     win.focus();
     // Dev only: FILEFLIP_SCRIPT=/abs/path.js drives the window (screenshots, demo video). See scripts/.
@@ -90,17 +119,15 @@ function createWindow() {
   win.on("closed", () => (win = null));
 }
 
-function showPopup(newFiles = []) {
+async function showPopup(newFiles = []) {
   files = [];
   lastAdd = 0;
   addFiles(newFiles);
-  if (win) {
-    win.webContents.send("files", files);
-    win.show();
-    win.focus();
-    if (OVERLAY) setTimeout(() => win?.webContents.send("shown"), 120);
-  }
-  else createWindow();
+  if (!win) return createWindow();
+  win.webContents.send("files", files);
+  if (!win.isVisible()) placeAt(await pointer());
+  win.show();
+  win.focus();
 }
 
 function closePopup() {
@@ -142,16 +169,13 @@ ipcMain.handle("convert", async (_e, target, list, opts) => {
 ipcMain.handle("show-in-folder", (_e, p) => shell.showItemInFolder(p));
 
 // ---------- drag the result out ----------
-// On Wayland the overlay window covers the screen, so drops would land on it: make it click-through
-// for the drag. startDrag runs its own loop and returns when the drag is over.
+// startDrag runs its own loop and returns when the drag is over.
 ipcMain.on("drag-out", (e, list) => {
   const dragged = (Array.isArray(list) ? list : [list]).filter((f) => f && fs.existsSync(f));
   if (!dragged.length) return;
   const icon = nativeImage.createFromPath(path.join(here, "ui", "icon.png")).resize({ width: 48, height: 48 });
-  if (OVERLAY) win?.setIgnoreMouseEvents(true);
   try { e.sender.startDrag(dragged.length === 1 ? { file: dragged[0], icon } : { files: dragged, icon }); }
   finally {
-    if (OVERLAY) win?.setIgnoreMouseEvents(false);
     win?.webContents.send("drag-done");
   }
 });
@@ -265,5 +289,5 @@ app.whenReady().then(() => {
   showPopup(filesFrom(process.argv.slice(1)));
 });
 
-app.on("window-all-closed", () => { if (!TRAY_MODE) app.quit(); });
+app.on("window-all-closed", () => { if (!TRAY_MODE && !probing) app.quit(); });
 app.on("will-quit", () => { globalShortcut.unregisterAll(); stopShare(); });

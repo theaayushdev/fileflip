@@ -5,7 +5,6 @@ contextBridge.exposeInMainWorld("fileflip", {
   getFiles: () => ipcRenderer.invoke("get-files"),
   setFiles: (list) => ipcRenderer.invoke("set-files", list),
   onFiles: (cb) => ipcRenderer.on("files", (_e, list) => cb(list)),
-  onShown: (cb) => ipcRenderer.on("shown", () => cb()),
   convert: (target, list, opts) => ipcRenderer.invoke("convert", target, list, opts),
   showInFolder: (p) => ipcRenderer.invoke("show-in-folder", p),
   close: () => ipcRenderer.invoke("close"),

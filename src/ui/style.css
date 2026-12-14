@@ -37,8 +37,6 @@ button:focus-visible { outline: 1.5px solid var(--text); outline-offset: 2px; }
 [hidden] { display: none !important; }
 
 .stage { position: relative; width: 512px; height: 456px; }
-/* Wayland: the window fills the screen and app.js moves the stage under the pointer */
-.overlay .stage { position: absolute; left: calc(50% - 256px); top: calc(50% - 228px); }
 
 /* ---------- file card: two faces, flips to the result ---------- */
 .card {
