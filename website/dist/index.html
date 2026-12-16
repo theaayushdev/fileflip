@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fileflip — Convert files right on your desktop</title>
+<meta name="description" content="Convert, merge and compress PDFs, images and documents on your desktop. Try a sample, watch the walkthrough and download Fileflip for Linux or Windows.">
+<meta name="theme-color" content="#183744">
+<link rel="icon" href="mark.svg">
+<link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="lunar.webp" as="image">
+<link rel="stylesheet" href="style.css?v=4">
+<meta property="og:title" content="Fileflip — Your files. One shortcut.">
+<meta property="og:description" content="Convert, merge and compress files locally on Linux and Windows.">
+<meta property="og:image" content="https://fileflip.ceruleanchaff32.chatgpt.site/lunar.webp">
+<script src="app.js?v=4" defer></script>
+</head>
+<body>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.5 7.2 1-5.2 5 1.25 7.1-6.35-3.35-6.35 3.35 1.25-7.1-5.2-5 7.2-1Z"/></symbol>
+<symbol id="get" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m10 8 6.5 4-6.5 4z" fill="currentColor" stroke-width="1"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M2 7a2 2 0 0 1 2-2h6l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .5C5.5.5.2 5.8.2 12.3c0 5.2 3.4 9.6 8.1 11.2.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.4-1.3-5.4-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.2-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.5 4.9 18.5 5.2 18.5 5.2c.7 1.7.3 2.9.2 3.2.7.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.4 5.9.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6a11.8 11.8 0 0 0 7.9-11.2C24 5.8 18.6.5 12 .5Z"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></symbol>
+<symbol id="paper" viewBox="0 0 24 24"><path d="M14 2H5v20h15V8Zm0 0v6h6M9 13h7m-7 4h5"/></symbol>
+<symbol id="sliders" viewBox="0 0 24 24"><path d="M2 7h4m6 0h10M2 17h10m6 0h4"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
+</defs></svg>
+<main>
+<section class="hero" id="home">
+<div class="scene" aria-hidden="true"><img fetchpriority="high" src="lunar.webp" alt=""></div>
+<header>
+<a class="brand" href="#home"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" stroke="none" d="M2 5h27l-5.5 9H2zm0 12h19.7L16 26H2zm0 12h12l-4 6H2Z"/><path fill="currentColor" fill-opacity=".56" stroke="none" d="M20 33 37 6v24a3 3 0 0 1-3 3z"/></svg>fileflip</a>
+<nav id="nav"><a href="#how">How it works</a><a href="#why">Features</a><a href="#try">Try it</a><a href="#faq">FAQ</a></nav>
+<a class="star" href="https://github.com/theaayushdev/fileflip" target="_blank" rel="noopener"><svg><use href="#github"/></svg>Star on GitHub</a>
+<button type="button" class="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span></span><span></span></button>
+</header>
+<div class="intro wrap">
+<h1>Your files.<br>One shortcut.</h1>
+<p>Convert, merge, and compress PDFs, images, and Word documents right on your desktop.</p>
+<div class="actions">
+<button class="primary" data-open="download"><svg><use href="#get"/></svg>Download Fileflip</button>
+<button class="watch" data-open="movie"><svg><use href="#play"/></svg>Watch demo</button>
+</div>
+<div class="meta">Free &amp; open source <span>·</span> Linux and Windows</div>
+</div>
+<div class="herofoot wrap">
+<a href="#how"><svg viewBox="0 0 24 32" aria-hidden="true"><rect x="3" y="1.5" width="18" height="29" rx="9"/><path d="M12 8v5"/></svg>Scroll to explore</a>
+<a href="#try" class="chord" aria-label="Try the Fileflip desktop shortcut demo"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>C</kbd></a>
+</div>
+</section>
+<section class="wrap how" id="how">
+<div class="howtext">
+<h2>How it works</h2>
+<div class="steps">
+<button aria-pressed="true"><b>Select your files</b><span>In Files or Explorer, select one or more files and press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd>.</span></button>
+<button aria-pressed="false"><b>Choose a format</b><span>Pick PDF, DOCX, or IMG. For a smaller JPG, set a size limit with <kbd>Ctrl</kbd> + <kbd>K</kbd>.</span></button>
+<button aria-pressed="false"><b>Use the result</b><span>Drag the new file into an email or copy it with <kbd>Ctrl</kbd> + <kbd>C</kbd>. It’s saved beside the original.</span></button>
+</div>
+</div>
+<figure class="walk" aria-label="Interactive Fileflip walkthrough" data-step="0">
+<div class="phase">
+<div class="finder">
+<div class="location"><svg><use href="#folder"/></svg>Documents</div>
+<div class="chosen"><svg><use href="#paper"/></svg>Field Notes.pdf<small>119 KB</small></div>
+</div>
+<button class="keys" aria-label="Open the sample in Fileflip"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>C</kbd></button>
+</div>
+<div class="phase" hidden>
+<div class="walk-model"><div class="fan"></div>
+<div class="file-card"><div class="doc"><div class="sheet"></div><span>PDF</span></div><b>Field Notes.pdf</b><small>119 KB</small></div></div>
+</div>
+<div class="phase" hidden>
+<div class="saved">
+<div class="doc"><div class="sheet"></div><span class="filetype">JPG</span></div>
+<b>Field Notes.jpg</b>
+<small>Saved in Documents · 142 KB</small>
+<a href="sample/image.jpg" download="Field Notes.jpg"><svg><use href="#get"/></svg>Download sample</a>
+</div>
+</div>
+</figure>
+</section>
+<section class="why" id="why">
+<div class="wrap">
+<h2>Built for everyday files.</h2>
+<div class="benefits">
+<article><svg><use href="#lock"/></svg><h3>Works offline</h3><p>Convert directly on your computer, even without a connection. No sign-in or uploads required.</p></article>
+<article><svg><use href="#paper"/></svg><h3>Protects originals</h3><p>Each conversion creates a separate copy. If the name is taken, Fileflip adds a number and keeps the existing file.</p></article>
+<article><svg><use href="#sliders"/></svg><h3>Fits upload limits</h3><p>Choose a JPG limit in KB. Fileflip checks the resulting file and tells you if it can’t fit. Switch the limit off for PNG.</p></article>
+</div>
+
+</div>
+</section>
+<section class="try" id="try">
+<div class="wrap playground"><div class="playcopy">
+<h2>Try a flip.</h2>
+<p>Choose a format to preview a real conversion of <strong>Field Notes.pdf</strong>. Save the result or reset to try another format.</p>
+<div class="sample-list">
+<button data-sample="0"><kbd>1</kbd> Compress PDF</button>
+<button data-sample="1"><kbd>2</kbd> Convert to Word</button>
+<button data-sample="2"><kbd>3</kbd> Export as JPG</button>
+</div>
+<a href="sample/original.pdf" download="Field Notes.pdf"><svg><use href="#get"/></svg>Original PDF · 119 KB</a>
+</div>
+<div class="try-area">
+<div class="model" aria-label="Interactive sample converter" role="group">
+<div class="fan" id="fan"></div>
+<div class="file-card">
+<div class="chrome"><button aria-label="Minimize sample" id="minimize">−</button><button aria-label="Close sample" id="dismiss"><svg><use href="#close"/></svg></button></div>
+<div id="file" aria-live="polite"></div>
+<div id="tools"><button data-open="share"><svg><use href="#phone"/></svg>Phone</button><button data-open="folderbox"><svg><use href="#folder"/></svg>Folder</button></div>
+</div>
+<button id="reopen" hidden>Open sample</button>
+</div></div></div>
+</section>
+<section class="wrap faq" id="faq">
+<h2>Common<br> questions</h2>
+<div>
+<details><summary>Is Fileflip free?</summary><p>Yes. Fileflip is free software under the <a href="license.txt">AGPL-3.0</a> license. The download includes the source code. No subscription or usage meter.</p></details>
+<details><summary>Which systems can I use?</summary><p>Fileflip supports Linux with GNOME Files. Windows Explorer integration is experimental. The source package needs Node.js 22.12 or newer. Linux also requires a working Chromium sandbox. <button data-open="download">See setup instructions</button>.</p></details>
+<details><summary>What files can I convert?</summary><p>Start with PDFs, photos, Word documents, presentations, or spreadsheets. Export one PDF, Word document, or combined image per batch. Choose PDF for a single PDF to compress it. Fileflip only saves a smaller copy if it can reduce the size.</p><p>Install <a href="https://www.libreoffice.org/download/download-libreoffice/">LibreOffice</a> for Office inputs and editable PDF-to-Word conversion. Without it, PDF pages become images in Word. There’s no OCR for scanned text.</p></details>
+<details><summary>Can I paste a screenshot?</summary><p>Yes. Focus the popup and press <kbd>Ctrl</kbd> + <kbd>V</kbd>. If a screenshot comes first, the output goes to Downloads. The temporary screenshot is removed when the popup closes normally.</p></details>
+<details><summary>Does anything leave my computer?</summary><p>Conversions happen locally. You can choose to share a file with your phone over a trusted local network. Clipboard managers or cloud-synced folders may make their own copies. <a href="privacy.txt">Read the privacy policy</a>.</p></details>
+<details id="sharing-guide"><summary>How do I send a file to my phone?</summary><p>Choose <strong>Phone</strong> in the app. On a trusted private network, scan the QR code and compare the certificate fingerprint on your phone with the one shown when you hover over the QR. Cancel if you can’t verify it. Each file link works once and expires within ten minutes.</p></details>
+<details><summary>How large can a batch be?</summary><p>Up to 100 regular files totaling 128 MiB. Archives, PDF pages, and rendered images have extra limits. A conversion times out after three minutes. Press <kbd>Esc</kbd> to cancel sooner.</p></details>
+</div>
+</section>
+</main>
+<footer class="closing">
+<div class="wrap">
+<div><h2>Ready to flip?</h2><button class="primary" data-open="download"><svg><use href="#get"/></svg>Download Fileflip</button></div>
+<div class="credits">
+<div>By <a href="https://github.com/theaayushdev">@theaayushdev</a></div>
+<div class="legal"><a href="privacy.txt">Privacy</a><a href="license.txt">License</a><a href="https://github.com/theaayushdev/fileflip" target="_blank" rel="noopener">GitHub</a></div>
+</div></div>
+</footer>
+<dialog id="movie" aria-label="Fileflip demo"><button class="x" aria-label="Close video">×</button><video src="demo.mp4" controls playsinline preload="none" aria-label="Converting a PDF to an image and combining two pictures in Fileflip"></video></dialog>
+<dialog id="download" aria-labelledby="dl-title">
+<button class="x" aria-label="Close">×</button>
+<img src="mark.svg" alt="" width="56" height="56">
+<h2 id="dl-title">Download Fileflip</h2>
+<p>v0.1.0 · Linux and Windows (experimental)</p>
+<a download href="fileflip-0.1.0.zip" class="primary"><svg><use href="#get"/></svg>Download ZIP · 1.2 MB</a>
+<h3>Install from source</h3>
+<div class="platforms" aria-label="Operating system"><button aria-pressed="true">Linux</button><button aria-pressed="false">Windows</button></div>
+<p>Install <a href="https://nodejs.org/en/download">Node.js 22.12+</a>. Extract the ZIP, open a terminal in the <strong>fileflip</strong> folder and run these commands.</p>
+<div class="code"><pre id="commands">npm ci
+npm link
+fileflip setup</pre><button id="copybtn" aria-label="Copy install commands"><svg><use href="#copy"/></svg></button></div>
+<p class="fine"><span id="osnote"></span><br> <a href="release.txt">Package build guide</a> · <a href="https://github.com/theaayushdev/fileflip/releases" target="_blank" rel="noopener">GitHub releases</a></p>
+<details><summary>SHA-256 checksum</summary><code id="hash">c9ac66072d91f110f7ce1de068766c3bbad96aee2b51c757fb079f8438a757e7</code></details>
+</dialog>
+<dialog id="share" aria-label="Phone sharing"><button class="x" aria-label="Close">×</button><h2>Phone sharing</h2><p>This is an interactive sample. In the desktop app, choose Phone to share a file over a trusted local network using a temporary HTTPS link.</p><a class="textlink" href="#sharing-guide">Read the phone sharing guide</a></dialog>
+<dialog id="folderbox" aria-label="Sample files"><button class="x" aria-label="Close">×</button><h2>Sample files</h2><p>Download the original document or a real Fileflip conversion.</p><div id="examples"></div></dialog>
+</body></html>

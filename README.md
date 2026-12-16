@@ -7,7 +7,7 @@
 
 Select files · Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd> · Choose **PDF**, **DOCX** or **IMG**
 
-[Install](#install) · [Try the sample](#try-the-sample) · [Shortcuts](#shortcuts) · [Command line](#command-line) · [Privacy](PRIVACY.md)
+[Install](#install) · [Website source](website/) · [Try the sample](#try-the-sample) · [Shortcuts](#shortcuts) · [Command line](#command-line) · [Privacy](PRIVACY.md)
 
   <img src="docs/media/demo.gif" width="760" alt="Fileflip converts a two-page PDF into a JPG under 300 KB, then combines two photos into a PDF." />
 
