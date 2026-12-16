@@ -2,12 +2,12 @@
 import { app, BrowserWindow, ipcMain, shell, globalShortcut, Tray, Menu, nativeImage, screen } from "electron";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { execFile } from "node:child_process";
-import http from "node:http";
-import os from "node:os";
-import crypto from "node:crypto";
-import QRCode from "qrcode";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { startShare, localNetwork } from "./share.js";
+import { startJob } from "./jobs.js";
+import { sweepScratch } from "./scratch.js";
+import { MAX_FILES } from "./validate.js";
+import { pasteFiles, copyFiles, clearScreenshots, screenshotOutput } from "./clipboard.js";
 import { kindOf } from "./kinds.js";
 import { explorerSelection } from "./windows-selection.js";
 
@@ -16,10 +16,11 @@ const TRAY_MODE = process.argv.includes("--tray"); // resident: owns the global 
 const HOTKEY = "Control+Alt+C";
 const WIN = { w: 512, h: 456 };     // matches .stage in ui/style.css
 const CARD = { x: 124, y: 232 };    // centre of the file card inside the stage: it opens under the pointer
-// GNOME on Wayland won't let an app place its window or read the pointer. There, the window covers
-// the work area (transparent) and the page puts the popup where the pointer first shows up.
-const OVERLAY = process.platform === "linux" && !!process.env.WAYLAND_DISPLAY && !process.env.FILEFLIP_NO_OVERLAY;
+// On a Wayland desktop the launcher runs us through XWayland (--ozone-platform=x11): there an app may
+// place its window, but XWayland only knows where the pointer is while it is over one of its windows.
+const XWAYLAND = process.platform === "linux" && !!process.env.WAYLAND_DISPLAY;
 
+app.enableSandbox();
 if (process.platform === "linux") app.commandLine.appendSwitch("enable-transparent-visuals");
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -27,38 +28,88 @@ if (!app.requestSingleInstanceLock()) app.quit();
 let win = null;
 let files = [];
 let lastAdd = 0;
-let busy = false;
+let output = null;
+let active = null;
+let sharing = null;
+const uiURL = pathToFileURL(path.join(here, "ui", "index.html")).href;
 
 /** Existing, supported files from a command line. */
 function filesFrom(argv, cwd = process.cwd()) {
   return argv
     .filter((a) => !a.startsWith("-"))
     .map((a) => path.resolve(cwd, a))
-    .filter((p) => kindOf(p) && fs.existsSync(p) && fs.statSync(p).isFile());
+    .filter(p => {
+      try { return kindOf(p) && fs.lstatSync(p).isFile(); }
+      catch { return false; }
+    });
 }
 
 /** Several launches within a moment (Windows opens one process per selected file) join one batch. */
 function addFiles(newFiles) {
   if (!newFiles.length) return;
+  stopShare();
+  output = null;
   const now = Date.now();
   files = now - lastAdd < 1500 ? [...files, ...newFiles.filter((f) => !files.includes(f))] : newFiles;
   lastAdd = now;
   win?.webContents.send("files", files);
 }
 
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let probing = false;
+
+/** Where the pointer is. Under XWayland, flash a see-through window over every screen for a moment:
+ *  as soon as the pointer is over it, XWayland learns the real position. */
+async function pointer() {
+  const before = screen.getCursorScreenPoint();
+  if (!XWAYLAND) return before;
+  const all = screen.getAllDisplays().map((d) => d.bounds);
+  const x = Math.min(...all.map((b) => b.x)), y = Math.min(...all.map((b) => b.y));
+  const w = Math.max(...all.map((b) => b.x + b.width)) - x, h = Math.max(...all.map((b) => b.y + b.height)) - y;
+  probing = true;
+  const probe = new BrowserWindow({
+    x, y, width: w, height: h, show: false, frame: false, transparent: true, backgroundColor: "#00000000",
+    hasShadow: false, focusable: false, skipTaskbar: true, alwaysOnTop: true, enableLargerThanScreen: true,
+  });
+  try {
+    await probe.loadURL("data:text/html,<body style='background:transparent'></body>");
+    probe.showInactive();
+    let p = before;
+    for (let t = 0; t < 8; t++) { // usually right after ~30 ms
+      await wait(25);
+      p = screen.getCursorScreenPoint();
+      if (p.x !== before.x || p.y !== before.y) break;
+    }
+    return p;
+  } catch {
+    return before;
+  } finally {
+    probe.destroy();
+    probing = false;
+  }
+}
+
+/** Put the popup so the file card sits under the pointer, kept inside the screen. */
+function placeAt(p) {
+  const { workArea: wa } = screen.getDisplayNearestPoint(p);
+  const clamp = (v, lo, hi) => Math.round(Math.min(Math.max(v, lo), hi));
+  win.setPosition(clamp(p.x - CARD.x, wa.x, wa.x + wa.width - WIN.w), clamp(p.y - CARD.y, wa.y, wa.y + wa.height - WIN.h));
+}
+
 function createWindow() {
-  // Fully transparent everywhere: the page paints only the card and the three bands, so a system
+  // Let the renderer start while XWayland locates the pointer.
+  const position = pointer();
+  // Fully transparent: the page paints only the card, the bands and the size bar, so a system
   // material (acrylic / vibrancy) would show as a rectangle around them.
-  const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
   win = new BrowserWindow({
-    width: OVERLAY ? workArea.width : WIN.w,
-    height: OVERLAY ? workArea.height : WIN.h,
+    width: WIN.w,
+    height: WIN.h,
     transparent: true,
     backgroundColor: "#00000000",
     hasShadow: false,
     frame: false,
-    resizable: OVERLAY, // maximize() needs it
-    maximizable: OVERLAY,
+    resizable: false,
+    maximizable: false,
     fullscreenable: false,
     alwaysOnTop: true,
     skipTaskbar: TRAY_MODE,
@@ -67,192 +118,184 @@ function createWindow() {
     icon: path.join(here, "ui", "icon.png"),
     webPreferences: { preload: path.join(here, "preload.cjs"), sandbox: true, contextIsolation: true },
   });
-  win.loadFile(path.join(here, "ui", "index.html"), { query: OVERLAY ? { overlay: "1" } : {} });
-  win.once("ready-to-show", () => {
-    if (OVERLAY) {
-      // tell the page once the window is on screen at its final size: only then are pointer positions right
-      let told = false;
-      const tell = () => { if (!told && win) { told = true; win.webContents.send("shown"); } };
-      win.once("maximize", () => setTimeout(tell, 30));
-      setTimeout(tell, 400);
-      win.maximize();
-    } else {
-      const cur = screen.getCursorScreenPoint();
-      const { workArea: wa } = screen.getDisplayNearestPoint(cur);
-      const clamp = (v, lo, hi) => Math.round(Math.min(Math.max(v, lo), hi));
-      win.setPosition(clamp(cur.x - CARD.x, wa.x, wa.x + wa.width - WIN.w), clamp(cur.y - CARD.y, wa.y, wa.y + wa.height - WIN.h));
+  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  win.webContents.on("will-navigate", e => e.preventDefault());
+  win.webContents.on("will-attach-webview", e => e.preventDefault());
+  win.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+  win.webContents.session.setPermissionCheckHandler(() => false);
+  win.webContents.on("render-process-gone", stopShare);
+  win.on("minimize", () => {
+    if (sharing) {
+      stopShare();
+      win.webContents.send("share-expired");
     }
+  });
+  win.loadURL(uiURL);
+  win.once("ready-to-show", async () => {
+    const p = await position;
+    if (!win) return;
+    placeAt(p);
     win.show();
     win.focus();
     // Dev only: FILEFLIP_SCRIPT=/abs/path.js drives the window (screenshots, demo video). See scripts/.
-    if (process.env.FILEFLIP_SCRIPT) import(process.env.FILEFLIP_SCRIPT).then((m) => m.default({ app, win }));
+    if (process.env.FILEFLIP_SCRIPT && fs.existsSync(path.join(here, "../scripts/record.js"))) import(process.env.FILEFLIP_SCRIPT).then((m) => m.default({ app, win, showPopup }));
   });
-  win.on("closed", () => (win = null));
+  if (TRAY_MODE) win.on("restore", () => win.setSkipTaskbar(true));
+  win.on("closed", () => { stopShare(); active?.cancel(); win = null; });
 }
 
-function showPopup(newFiles = []) {
+async function showPopup(newFiles = []) {
+  if (win?.isMinimized()) {
+    win.restore();
+    win.focus();
+    if (!newFiles.length) return;
+  }
+  stopShare();
+  output = null;
   files = [];
   lastAdd = 0;
   addFiles(newFiles);
-  if (win) {
-    win.webContents.send("files", files);
-    win.show();
-    win.focus();
-    if (OVERLAY) setTimeout(() => win?.webContents.send("shown"), 120);
-  }
-  else createWindow();
+  if (!win) return createWindow();
+  win.webContents.send("files", files);
+  if (!win.isVisible()) placeAt(await pointer());
+  win.show();
+  win.focus();
 }
 
 function closePopup() {
-  if (busy) return;
+  if (active) return active.cancel();
   stopShare();
+  clearScreenshots();
+  files = [];
+  output = null;
+  lastAdd = 0;
   if (TRAY_MODE) win?.hide();
   else app.quit();
 }
 
-// ---------- conversion (in a plain Node child process) ----------
+// Only the bundled main frame can call privileged handlers.
+function trusted(e) {
+  return win && !win.isDestroyed() && e.senderFrame && e.sender === win.webContents &&
+    e.senderFrame === win.webContents.mainFrame && e.senderFrame.url === uiURL;
+}
 
-/** The real Node binary: passed by the launcher; falls back to Electron in Node mode. */
-const NODE = process.env.FILEFLIP_NODE || process.execPath;
-
-function runWorker(job) {
-  return new Promise((resolve) => {
-    const env = { ...process.env };
-    if (NODE === process.execPath) env.ELECTRON_RUN_AS_NODE = "1";
-    execFile(NODE, [path.join(here, "worker.js"), JSON.stringify(job)], { env, timeout: 180_000, maxBuffer: 1 << 20, windowsHide: true },
-      (err, stdout) => {
-        try { resolve(JSON.parse(stdout)); }
-        catch { resolve({ ok: false, error: err ? err.message.split("\n")[0] : "Conversion failed." }); }
-      });
+function handle(channel, fn) {
+  ipcMain.handle(channel, (event, ...args) => {
+    if (!trusted(event)) throw new Error("Untrusted window");
+    return fn(...args);
   });
 }
 
-// ---------- IPC ----------
-
-ipcMain.handle("get-files", () => files);
-ipcMain.handle("set-files", (_e, list) => { files = list.filter((p) => kindOf(p) && fs.existsSync(p)); return files; });
-ipcMain.handle("convert", async (_e, target, list, opts) => {
-  busy = true;
-  try {
-    return await runWorker({ target, files: list, opts });
-  } finally {
-    busy = false;
-  }
-});
-ipcMain.handle("show-in-folder", (_e, p) => shell.showItemInFolder(p));
-
-// ---------- drag the result out ----------
-// On Wayland the overlay window covers the screen, so drops would land on it: make it click-through
-// for the drag. startDrag runs its own loop and returns when the drag is over.
-ipcMain.on("drag-out", (e, list) => {
-  const dragged = (Array.isArray(list) ? list : [list]).filter((f) => f && fs.existsSync(f));
-  if (!dragged.length) return;
-  const icon = nativeImage.createFromPath(path.join(here, "ui", "icon.png")).resize({ width: 48, height: 48 });
-  if (OVERLAY) win?.setIgnoreMouseEvents(true);
-  try { e.sender.startDrag(dragged.length === 1 ? { file: dragged[0], icon } : { files: dragged, icon }); }
-  finally {
-    if (OVERLAY) win?.setIgnoreMouseEvents(false);
-    win?.webContents.send("drag-done");
-  }
-});
-
-// ---------- send to phone: a one-file download link on the local network, as a QR code ----------
-let share = null;
+function allowed(list, sources = [...files, output]) {
+  return Array.isArray(list) && list.length > 0 && list.length <= MAX_FILES &&
+    list.every(f => typeof f === "string" && sources.includes(f)) &&
+    filesFrom(list).length === list.length;
+}
 
 function stopShare() {
-  if (!share) return;
-  clearTimeout(share.timer);
-  share.server.close();
-  share.server.closeAllConnections?.();
-  share = null;
+  sharing?.abort();
+  sharing = null;
 }
 
-/** This machine's address on the Wi-Fi / Ethernet network (skips Docker, VM and VPN bridges). */
-function lanAddress() {
-  const skip = /^(lo|docker|br-|veth|virbr|vmnet|vboxnet|tun|tap|wg|zt|tailscale)/i;
-  const all = Object.entries(os.networkInterfaces())
-    .filter(([name]) => !skip.test(name))
-    .flatMap(([name, addrs]) => (addrs || []).filter((a) => a.family === "IPv4" && !a.internal).map((a) => ({ name, ip: a.address })));
-  const isPrivate = (ip) => /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
-  return (all.find((a) => isPrivate(a.ip) && /^(wl|en|eth|Wi-Fi|Ethernet)/i.test(a.name)) || all.find((a) => isPrivate(a.ip)) || all[0])?.ip;
-}
-
-const MIME = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" };
-
-const esc = (t) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
-/** One file: the QR opens a direct download. Several: a small page with one link per file. */
-function phonePage(names, token) {
-  const rows = names.map((n, i) => `<a href="/${token}/${i}/${encodeURIComponent(n)}" download>${esc(n)}</a>`).join("");
-  return `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>fileflip</title>
-<style>body{font:16px system-ui,sans-serif;margin:0;padding:24px;background:#fff;color:#0a0a0a}@media(prefers-color-scheme:dark){body{background:#141414;color:#f5f5f5}a{border-color:#333!important}}
-h1{font-size:15px;font-weight:600;color:#888;margin:0 0 16px}a{display:block;padding:16px;margin-bottom:10px;border:1px solid #ddd;border-radius:12px;color:inherit;text-decoration:none;word-break:break-all}</style>
-<h1>fileflip · ${names.length} files</h1>${rows}`;
-}
-
-ipcMain.handle("share", async (_e, list) => {
+function select(list) {
+  if (active || !Array.isArray(list) || list.length > MAX_FILES) return files;
   stopShare();
-  const shared = (Array.isArray(list) ? list : [list]).filter((f) => f && fs.existsSync(f));
-  if (!shared.length) return { ok: false, error: "The file is gone." };
-  const ip = lanAddress();
-  if (!ip) return { ok: false, error: "Not connected to a network." };
-  const names = shared.map((f) => path.basename(f));
-  const token = crypto.randomBytes(12).toString("base64url"); // the link can't be guessed by others on the network
-  const one = shared.length === 1;
-  const route = one ? `/${token}/${encodeURIComponent(names[0])}` : `/${token}/`;
-  const send = (res, i) => {
-    let size;
-    try { size = fs.statSync(shared[i]).size; } catch { res.writeHead(410); return res.end(); }
-    res.writeHead(200, {
-      "Content-Type": MIME[path.extname(names[i]).slice(1).toLowerCase()] || "application/octet-stream",
-      "Content-Length": size,
-      "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(names[i])}`,
-      "Cache-Control": "no-store",
-    });
-    fs.createReadStream(shared[i]).pipe(res).on("finish", () => win?.webContents.send("share-sent"));
-  };
-  const server = http.createServer((req, res) => {
-    if (req.method !== "GET") { res.writeHead(405); return res.end(); }
-    if (one && req.url === route) return send(res, 0);
-    if (!one && req.url === route) {
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
-      return res.end(phonePage(names, token));
-    }
-    const m = !one && req.url.match(new RegExp(`^/${token}/(\\d+)/`));
-    if (m && shared[+m[1]] && req.url === `/${token}/${m[1]}/${encodeURIComponent(names[+m[1]])}`) return send(res, +m[1]);
-    res.writeHead(404);
-    res.end();
-  });
-  try {
-    await new Promise((resolve, reject) => { server.once("error", reject); server.listen(0, ip, resolve); });
-  } catch (err) {
-    return { ok: false, error: "Couldn't share: " + err.message };
-  }
-  const url = `http://${ip}:${server.address().port}${route}`;
-  const svg = await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#000000", light: "#ffffff" } });
-  share = { server, timer: setTimeout(stopShare, 10 * 60_000) }; // links last 10 minutes at most
-  return { ok: true, url, qr: "data:image/svg+xml;base64," + Buffer.from(svg).toString("base64") };
+  output = null;
+  files = filesFrom([...new Set(list)]);
+  return files;
+}
+
+handle("get-files", () => files);
+handle("set-files", list => {
+  if (!Array.isArray(list) || !list.every(f => files.includes(f))) return files;
+  return select(list);
 });
-ipcMain.handle("file-sizes", (_e, list) => list.map((f) => { try { return fs.statSync(f).size; } catch { return 0; } }));
-ipcMain.handle("stop-share", () => stopShare());
-ipcMain.handle("close", () => closePopup());
+// This IPC is sent only by the isolated preload with native File objects.
+handle("drop-files", paths => {
+  if (!Array.isArray(paths) || !paths.every(p => typeof p === "string" && path.isAbsolute(p))) return files;
+  return select([...files, ...paths]);
+});
+handle("paste-files", async () => {
+  const selection = files;
+  const paths = filesFrom(await pasteFiles());
+  if (selection !== files || !paths.length || !win?.isVisible()) return files;
+  return select([...files, ...paths]);
+});
+handle("copy-files", async list => {
+  if (!allowed(list)) throw new Error("Select a file first.");
+  await copyFiles(list);
+});
+handle("convert", async (target, list, opts) => {
+  if (active) return { ok: false, error: "Already converting." };
+  if (!["pdf","img","docx"].includes(target) || !allowed(list, files) ||
+      list.length !== files.length || !list.every((f,i) => f === files[i]) ||
+      !Number.isInteger(opts?.maxKB) || opts.maxKB < 0 || opts.maxKB > 999999) {
+    return { ok: false, error: "Check the selected files and size." };
+  }
+  stopShare();
+  const selection = files;
+  active = startJob({ target, files, opts: { maxKB: opts.maxKB, outputDir: screenshotOutput(files[0]) } });
+  try {
+    const res = await active.result;
+    if (res.ok && files === selection) output = res.out;
+    return res;
+  } finally { active = null; }
+});
+handle("cancel", () => active?.cancel());
+handle("show-in-folder", p => { if (allowed([p])) shell.showItemInFolder(p); });
+handle("file-sizes", list => allowed(list) ? list.map(f => fs.statSync(f, {throwIfNoEntry:false})?.size ?? 0) : []);
+ipcMain.on("drag-out", (event, list) => {
+  if (!trusted(event)) return;
+  try {
+    if (!allowed(list)) return;
+    const icon = nativeImage.createFromPath(path.join(here, "ui", "icon.png")).resize({ width: 48, height: 48 });
+    event.sender.startDrag(list.length === 1 ? { file: list[0], icon } : { files: list, icon });
+  } finally { win?.webContents.send("drag-done"); }
+});
+
+handle("share", async list => {
+  stopShare();
+  if (!allowed(list)) return { ok: false, error: "File unavailable." };
+  if (!localNetwork()) return { ok: false, error: "Use a private network." };
+  const controller = new AbortController();
+  sharing = controller;
+  try {
+    const { qr, fingerprint } = await startShare(list, {
+      signal: controller.signal,
+      onSent: remaining => {
+        if (!controller.signal.aborted) win?.webContents.send("share-sent", remaining);
+      },
+      onExpiry: () => win?.webContents.send("share-expired"),
+    });
+    return { ok: true, qr, fingerprint };
+  } catch {
+    return { ok: false, error: "Sharing unavailable." };
+  }
+});
+handle("stop-share", stopShare);
+handle("minimize", () => {
+  if (TRAY_MODE) win.setSkipTaskbar(false);
+  win.minimize();
+});
+handle("close", closePopup);
 
 // ---------- lifecycle ----------
 
 app.on("second-instance", (_e, argv, cwd) => {
   const incoming = filesFrom(argv.slice(1), cwd);
-  if (win && win.isVisible() && Date.now() - lastAdd < 1500) addFiles(incoming);
+  if (win && !win.isMinimized() && Date.now() - lastAdd < 1500) addFiles(incoming);
   else showPopup(incoming);
 });
 
 app.whenReady().then(() => {
+  sweepScratch();
   if (TRAY_MODE) {
     const tray = new Tray(nativeImage.createFromPath(path.join(here, "ui", "icon.png")).resize({ width: 16, height: 16 }));
     tray.setToolTip(`fileflip — select files, press ${HOTKEY.replace("Control", "Ctrl")}`);
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: "Open fileflip", click: () => showPopup() },
       { type: "separator" },
-      { label: "Quit", click: () => { app.exit(0); } },
+      { label: "Quit", click: () => { app.quit(); } },
     ]));
     tray.on("click", () => showPopup());
     globalShortcut.register(HOTKEY, async () => {
@@ -265,5 +308,5 @@ app.whenReady().then(() => {
   showPopup(filesFrom(process.argv.slice(1)));
 });
 
-app.on("window-all-closed", () => { if (!TRAY_MODE) app.quit(); });
-app.on("will-quit", () => { globalShortcut.unregisterAll(); stopShare(); });
+app.on("window-all-closed", () => { if (!TRAY_MODE && !probing) app.quit(); });
+app.on("will-quit", () => { globalShortcut.unregisterAll(); active?.cancel(); stopShare(); clearScreenshots(); });

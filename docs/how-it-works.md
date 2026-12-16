@@ -36,9 +36,9 @@ sequenceDiagram
 
 | File | Runs in | Job |
 |---|---|---|
-| `bin/fileflip.js` | Node | the `fileflip` command: launch, `setup`, `remove`, `convert` |
+| `bin/fileflip.js` | Node | launch, `setup`, `remove`, `convert` and `verify` |
 | `src/main.js` | Electron main | window, single instance, tray + global shortcut (Windows), IPC |
-| `src/preload.cjs` | Electron preload | the small, safe API the page may call |
+| `src/preload.cjs` | Electron preload | the operations available to the popup |
 | `src/ui/*` | Electron page | the popup: card, bands, animation, keys, drag and drop |
 | `src/worker.js` | Node child | runs one conversion, prints JSON |
 | `src/converter.js` | Node | all conversion logic, no UI |
@@ -59,7 +59,7 @@ The hard part of "select files, press a shortcut" is knowing *which files are se
 <Control><Alt>c Convert with fileflip
 ```
 
-When you press the shortcut, Files runs the script and passes the selection in `NAUTILUS_SCRIPT_SELECTED_FILE_PATHS`, one absolute path per line. The script splits on newlines only (`IFS=$'\n'`, `set -f`), so names with spaces or `*` survive. Then it calls `fileflip` with those paths and appends to `~/.cache/fileflip.log`.
+When you press the shortcut, Files runs the script and passes the selection in `NAUTILUS_SCRIPT_SELECTED_FILE_PATHS`, one absolute path per line. The script splits on newlines only (`IFS=$'\n'`, `set -f`), so names with spaces or `*` survive. Then it calls `fileflip` with those paths without logging them.
 
 **Why not a global hotkey?** GNOME on Wayland doesn't let apps grab system-wide shortcuts. Even if it did, a global hotkey can't ask Files what's selected. The Files script gets both the key and the selection.
 
@@ -86,11 +86,10 @@ For the shortcut, a tray process registers <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C
 `bin/fileflip.js` is what `npm install -g` puts on your PATH. To open the popup it starts Electron **detached** and returns at once:
 
 ```
-electron [--no-sandbox] <fileflip folder> <files…>     env FILEFLIP_NODE=<path to node>
+electron <fileflip folder> <files…>     env FILEFLIP_NODE=<path to node>
 ```
 
 - `FILEFLIP_NODE` tells the app which real Node binary to use for the [worker](#4-the-worker).
-- `--no-sandbox` is added only on Linux and only when the sandbox helper isn't set up as root. See [quirks](#6-platform-quirks).
 
 ---
 
@@ -101,9 +100,9 @@ electron [--no-sandbox] <fileflip folder> <files…>     env FILEFLIP_NODE=<path
 Frameless and always on top. The popup is 512 × 456 and opens with the **file card under the mouse pointer**, which is where you just clicked the file, kept inside the screen.
 
 - **Windows, macOS, Linux on X11:** the window is that size, moved to the pointer with `setPosition`.
-- **Linux on Wayland (GNOME):** apps can't place their own windows or read the pointer. So fileflip maximizes a transparent window over the work area, and the page moves the popup to the pointer. A window that appears under the pointer gets a mouse event about 50 ms after it is shown; positions from before the window reached its final size are dropped, so main sends `shown` once it is maximized and the page uses the next pointer position. If none arrives within 400 ms it stays centred. `FILEFLIP_NO_OVERLAY=1` turns this off.
+- **Linux on Wayland (GNOME):** Wayland apps can't place their own windows, so the launcher runs fileflip through XWayland (`--ozone-platform=x11`), where they can. XWayland only learns where the pointer is while it's over one of its windows, so main first flashes a see-through, unfocusable window over every screen for a few dozen milliseconds, reads the pointer, closes it, and places the popup there. Before, fileflip covered the whole screen with an invisible window instead; that swallowed every click elsewhere and blocked dragging files onto the popup.
 
-The window itself is fully **transparent** on every system: the page paints only the file card, the three bands and the size bar, so a system material (Windows acrylic, macOS vibrancy) would show as a rectangle around them and isn't used. A click on the empty space around the shapes closes the popup, like clicking outside it.
+The window itself is fully **transparent** on every system: the page paints only the file card, the three bands and the size bar, so a system material (Windows acrylic, macOS vibrancy) would show as a rectangle around them and isn't used. Clicking elsewhere doesn't close the popup, so you can keep working and drag files onto it; Esc or ✕ close it.
 
 The look is black and white only, following the system light/dark setting: solid shapes with hairline edges and soft shadows. The band under the pointer, and the one converting, inverts.
 
@@ -129,18 +128,18 @@ Animation is CSS only. On open the card fades up, then the bands slide out from 
 When a conversion succeeds the card turns over (a CSS 3D flip: two faces with `backface-visibility: hidden`).
 
 - **Preview:** the worker adds a small JPEG `thumb` (data URL) to its answer: the image itself, or the first page of a PDF rendered with mupdf. DOCX has no preview; the back shows a page icon.
-- **Drag out:** dragging the preview sends `drag-out` to main, which calls `webContents.startDrag({file, icon})`. On Wayland the overlay window would catch the drop itself, so main makes it click-through (`setIgnoreMouseEvents(true)` sets an empty input region) until `startDrag` returns, which is when the drag ends.
-- **Phone:** main starts an HTTP server on the machine's LAN address (Wi-Fi / Ethernet, skipping Docker, VM and VPN interfaces) on a random port. For one file it serves exactly one URL, `/<random token>/<file name>`, as a download. For several (Phone on the front of the card, which shares the originals) `/<token>/` is a small page linking `/<token>/<n>/<file name>` for each. Everything else is 404. The page shows the URL as a QR code (`qrcode` package, black on white so every phone camera reads it). The server stops on Back, on close, or after 10 minutes. The phone must be on the same network, and a firewall must allow incoming connections.
+- **Drag out:** dragging the preview sends `drag-out` to main, which calls `webContents.startDrag({file, icon})`. `startDrag` returns when the drag is over.
+- **Phone:** uses one-time HTTPS downloads with a temporary certificate on the local private subnet. See [Privacy](../PRIVACY.md).
 
 ### Smart hints
 
-Each option's hint changes with the selection ("Merge into one PDF", "Editable Word file", "Pages side by side"). An option that would do nothing is disabled: one PDF → PDF, or one DOCX → DOCX.
+Each option's hint changes with the selection ("Merge into one PDF", "Editable Word file", "Pages side by side"). A single PDF enables lossless compression via MuPDF. A single DOCX disables the DOCX option.
 
 ---
 
 ## 4. The worker
 
-Conversions do **not** run inside Electron. `main.js` starts `node src/worker.js '<job json>'` for each conversion and reads one line of JSON back.
+Conversions do **not** run inside Electron. `main.js` starts `node src/worker.js` with job JSON on standard input for each conversion and reads one line of JSON back.
 
 **Why:** on Linux, Electron includes its own copy of GLib, and sharp's image library (libvips) uses the system GLib. Loaded into one process they clash: you get floods of `GLib-GObject-CRITICAL` errors and possible crashes. A plain Node child process avoids that completely. It also keeps the popup responsive during a 15-second LibreOffice job.
 
@@ -173,7 +172,9 @@ flowchart LR
 
 ### → PDF
 
-Built with **pdf-lib**. Images become one page each, sized to the image (re-encoded JPEG, quality 85). PDFs are copied page by page. Office files go through LibreOffice first.
+A single PDF uses MuPDF to deduplicate objects and compress streams. Fileflip writes a new copy only if it is smaller.
+
+Other PDF conversions use **pdf-lib**. Images become one page each, sized to the image (re-encoded JPEG, quality 85). PDFs are copied page by page. Office files go through LibreOffice first.
 
 ### → DOCX
 
@@ -182,12 +183,12 @@ Built with **pdf-lib**. Images become one page each, sized to the image (re-enco
 
 ### Output name
 
-`outputPath()` uses the first file's name (plus `-combined` for several files) in the first file's folder. It adds ` (1)`, ` (2)`, … rather than overwrite anything.
+`outputPath()` uses the first file's name (plus `-combined` for several files) in the first file's folder. When a pasted screenshot comes first, the output goes to Downloads. Fileflip creates outputs exclusively and retries with ` (1)`, ` (2)`, and so on if another file already has that name.
 
 ### LibreOffice details
 
 - Found at the usual install paths on Linux (apt, snap, flatpak), Windows and macOS.
-- Runs with its **own profile** (`-env:UserInstallation=…`), so it works even while you have LibreOffice open. Without it, headless conversion silently fails. The profile is kept between runs so later conversions start faster.
+- Runs with its **own profile** (`-env:UserInstallation=…`), so it works even while you have LibreOffice open. Without it, headless conversion silently fails. The private profile is removed after each job.
 - The **snap** build can't see `/tmp` or hidden folders, so with snap LibreOffice the scratch files go in `~/snap/libreoffice/common/fileflip-tmp`.
 
 ---
@@ -197,7 +198,6 @@ Built with **pdf-lib**. Images become one page each, sized to the image (re-enco
 | Quirk | Where | What fileflip does |
 |---|---|---|
 | Apps can't register global shortcuts on Wayland | GNOME | Shortcut is a Files script accelerator |
-| `chrome-sandbox` must be setuid root; npm can't do that | Ubuntu 24.04+ | Launcher adds `--no-sandbox` only when the helper isn't set up. The page loads only fileflip's own files under a strict CSP. |
 | sharp and Electron clash over GLib | Linux | Conversions run in a separate Node process |
 | Snap apps can't read `/tmp` | Ubuntu snap LibreOffice | Scratch folder inside `~/snap/libreoffice/common` |
 | Files keeps running after its windows close | GNOME | setup runs `nautilus -q` for you; Files reads shortcuts only when it starts |

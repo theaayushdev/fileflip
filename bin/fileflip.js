@@ -10,13 +10,14 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SELF = fileURLToPath(import.meta.url);
-const ELECTRON = require("electron"); // path to the Electron binary
+const electronPath = () => require("electron");
 const NAME = "Convert with fileflip";
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 
 const HELP = `fileflip ${pkg.version} — flip files to PDF, DOCX or an image
 
   fileflip [files...]               open the popup (drop files in if none given)
+  fileflip verify <package> <signature> <trusted-public-key>
   fileflip setup                    add the Ctrl+Alt+C shortcut and right-click menu
   fileflip remove                   undo setup
   fileflip convert <pdf|docx|img> [--max <KB>] <files...>
@@ -27,18 +28,14 @@ Examples
   fileflip convert pdf front.jpg back.jpg             → front-combined.pdf
 `;
 
-/** Linux: Ubuntu 24.04+ blocks Chromium's sandbox helper when installed via npm unless it is setuid root. */
-function sandboxFlags() {
-  if (process.platform !== "linux") return [];
-  try {
-    const st = fs.statSync(path.join(path.dirname(ELECTRON), "chrome-sandbox"));
-    if (st.uid === 0 && st.mode & 0o4000) return [];
-  } catch {}
-  return ["--no-sandbox"];
+/** GNOME on Wayland won't let an app place its window. Under XWayland it may, so the popup can open
+ *  at the pointer as a normal-sized window (see "Window" in docs/how-it-works.md). */
+function displayFlags() {
+  return process.platform === "linux" && process.env.WAYLAND_DISPLAY ? ["--ozone-platform=x11"] : [];
 }
 
 function launch(args) {
-  const child = spawn(ELECTRON, [...sandboxFlags(), ROOT, ...args], {
+  const child = spawn(electronPath(), [...displayFlags(), ROOT, ...args.map(f => path.resolve(f))], {
     detached: true,
     stdio: "ignore",
     env: { ...process.env, FILEFLIP_NODE: process.execPath },
@@ -68,9 +65,7 @@ set -f
 IFS=$'\\n'
 files=($NAUTILUS_SCRIPT_SELECTED_FILE_PATHS)
 [ \${#files[@]} -eq 0 ] && files=("$@")
-mkdir -p "$HOME/.cache"
-echo "$(date '+%F %T') launch: \${files[*]}" >>"$HOME/.cache/fileflip.log"
-exec ${q(process.execPath)} ${q(SELF)} "\${files[@]}" >>"$HOME/.cache/fileflip.log" 2>&1
+exec ${q(process.execPath)} ${q(SELF)} "\${files[@]}"
 `, { mode: 0o755 });
 
   fs.mkdirSync(path.dirname(linux.accels), { recursive: true });
@@ -131,6 +126,7 @@ const REG_RUN = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 function reg(args) { execFileSync("reg", args, { stdio: "ignore" }); }
 
 function setupWindows() {
+  const ELECTRON = electronPath();
   const icon = path.join(ROOT, "src", "ui", "icon.ico");
   const cmd = `"${ELECTRON}" "${ROOT}" "%1"`;
   reg(["add", REG_MENU, "/ve", "/d", NAME, "/f"]);
@@ -161,6 +157,16 @@ if (cmd === "-h" || cmd === "--help" || cmd === "help") {
   console.log(HELP);
 } else if (cmd === "-v" || cmd === "--version") {
   console.log(pkg.version);
+} else if (cmd === "verify") {
+  const { verifyRelease } = await import("../src/release.js");
+  try {
+    if (rest.length !== 3) throw new Error("Expected package, signature and trusted public key.");
+    await verifyRelease(...rest);
+    console.log("Verified release signature. Check the version before installing.");
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
 } else if (cmd === "setup") {
   if (process.platform === "linux") setupLinux();
   else if (process.platform === "win32") setupWindows();
@@ -172,11 +178,22 @@ if (cmd === "-h" || cmd === "--help" || cmd === "help") {
   const target = rest.shift();
   let maxKB = 0;
   const i = rest.indexOf("--max");
-  if (i >= 0) { maxKB = Number(rest[i + 1]); rest.splice(i, 2); }
+  if (i >= 0) {
+    maxKB = Number(rest[i + 1]);
+    if (target !== "img" || !Number.isSafeInteger(maxKB) || maxKB <= 0) {
+      console.error("Use --max with img and a positive whole number of KB.");
+      process.exit(1);
+    }
+    rest.splice(i, 2);
+  }
   if (!["pdf", "docx", "img"].includes(target) || !rest.length) { console.log(HELP); process.exit(1); }
-  const { convert } = await import("../src/converter.js");
+  const { startJob } = await import("../src/jobs.js");
   try {
-    const out = await convert(target, rest, { maxKB });
+    const job = startJob({ target, files: rest, opts: { maxKB }, preview: false });
+    process.once("SIGINT", () => job.cancel());
+    process.once("SIGTERM", () => job.cancel());
+    const { ok, out, error } = await job.result;
+    if (!ok) throw new Error(error);
     console.log(`✓ ${out}  (${Math.round(fs.statSync(out).size / 1024)} KB)`);
   } catch (err) {
     console.error("✗ " + err.message);

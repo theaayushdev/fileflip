@@ -5,3 +5,6 @@ docs/samples/*
 !docs/samples/id-front.png
 !docs/samples/id-back.jpg
 !docs/samples/id-card.pdf
+
+# Local release artifacts
+/dist/
