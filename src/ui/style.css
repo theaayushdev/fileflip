@@ -63,19 +63,20 @@ button:focus-visible { outline: 1.5px solid var(--text); outline-offset: 2px; }
 .face.back { transform: rotateY(180deg); align-items: center; text-align: center; padding: 12px 12px 10px; }
 .card.drag .face { box-shadow: 0 0 0 1.5px var(--text), 0 12px 32px -6px var(--shadow); }
 
-.close {
+.close, .minimize {
   position: absolute; top: 8px; right: 8px;
   width: 22px; height: 22px; border-radius: 50%;
   display: grid; place-items: center; color: var(--muted);
 }
-.close:hover, .flip-back:hover { background: var(--hover); color: var(--text); }
+.minimize { right: 30px; }
+.close:hover, .minimize:hover, .flip-back:hover { background: var(--hover); color: var(--text); }
 .flip-back {
   position: absolute; top: 8px; left: 8px;
   width: 22px; height: 22px; border-radius: 50%;
   display: grid; place-items: center; color: var(--muted);
 }
 .flip-back svg { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
-.close svg { stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.close svg, .minimize svg { stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 
 .body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
 .empty, .single { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; }
@@ -87,7 +88,7 @@ button:focus-visible { outline: 1.5px solid var(--text); outline-offset: 2px; }
 .meta { color: var(--muted); font-size: 11.5px; max-width: 156px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .multi { display: flex; flex-direction: column; height: 100%; padding-top: 2px; }
-.multi-head { display: flex; align-items: baseline; justify-content: space-between; padding-right: 22px; }
+.multi-head { display: flex; align-items: baseline; justify-content: space-between; padding-right: 44px; }
 #list { list-style: none; padding: 0; margin: 6px -6px 0; overflow-y: auto; flex: 1; }
 #list li { display: flex; align-items: center; gap: 7px; padding: 3px 6px; border-radius: 6px; font-size: 12px; }
 #list li:hover { background: var(--hover); }
@@ -177,3 +178,8 @@ button:focus-visible { outline: 1.5px solid var(--text); outline-offset: 2px; }
 .sizes button { font-size: 10.5px; color: var(--muted); padding: 3px 7px; border-radius: 6px; white-space: nowrap; }
 .sizes button:hover { color: var(--text); }
 .sizes button.on { color: var(--surface); background: var(--text); font-weight: 600; }
+#list li[draggable] { cursor: grab; }
+#limit {
+  width: 55px; padding: 2px; border-radius: 6px; border: 1px solid var(--line);
+  color: var(--text); background: var(--surface); font: 10.5px var(--font); text-align: center;
+}

@@ -145,7 +145,8 @@ function open() {
   setTimeout(() => Object.values(bandEl).forEach((el) => (el.style.transitionDelay = "0ms")), 900);
 }
 function close() {
-  if (busy) return;
+  if (busy) return api.cancel();
+  api.stopShare();
   stagger(false);
   document.body.classList.add("closed");
   setTimeout(() => api.close(), 380);
@@ -177,6 +178,29 @@ function render() {
         li.querySelector(".f").textContent = base(f);
         li.querySelector(".f").title = f;
         li.querySelector(".x").onclick = () => setFiles(files.filter((_, j) => j !== i));
+        li.draggable = true;
+        li.title = "Drag to reorder";
+        li.ondragstart = (e) => {
+          if (busy) return e.preventDefault();
+          moving = i;
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", base(f));
+        };
+        li.ondragend = () => { moving = null; };
+        li.ondragover = (e) => {
+          if (moving === null) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+        };
+        li.ondrop = (e) => {
+          if (moving === null) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const next = [...files];
+          next.splice(i, 0, ...next.splice(moving, 1));
+          moving = null;
+          setFiles(next);
+        };
         return li;
       })
     );
@@ -187,11 +211,11 @@ function render() {
   const onlyPdf = one && kindOf(files[0]) === "pdf";
   const onlyDocx = one && ext(files[0]) === "docx";
   const allImages = files.length > 0 && files.every((f) => kindOf(f) === "image");
-  setBand("pdf", !files.length || onlyPdf, onlyPdf ? "Already a PDF" : one ? "Save as PDF" : files.length ? "Merge into one" : "");
+  setBand("pdf", !files.length, onlyPdf ? "Compress PDF" : one ? "Save as PDF" : files.length ? "Merge into one" : "");
   setBand("docx", !files.length || onlyDocx, onlyDocx ? "Already a DOCX" : one && !allImages ? "Editable Word" : files.length ? "One page each" : "");
   setBand("img", !files.length, one && !onlyPdf ? "As an image" : files.length ? "Pages side by side" : "");
 
-  document.querySelectorAll(".sizes button").forEach((b) => b.classList.toggle("on", Number(b.dataset.kb) === maxKB));
+  updateSize();
   $("front-phone").disabled = $("front-folder").disabled = !files.length;
 }
 
@@ -209,10 +233,11 @@ function setFocus(target) {
 
 function status(text, tone = "") {
   $("status").className = "status " + tone;
-  $("status-text").textContent = text;
+  $("status-text").textContent = $("status").title = text;
 }
 
 function showFiles(list) {
+  moving = null;
   files = list;
   flipBack();
   status(files.length ? HINT_IDLE : HINT_EMPTY);
@@ -220,7 +245,10 @@ function showFiles(list) {
 }
 
 async function setFiles(list) {
-  showFiles(await api.setFiles(list));
+  if (busy) return;
+  const accepted = await api.setFiles(list);
+  showFiles(accepted);
+  if (accepted.length < list.length) status("Skipped unsupported or missing files.", "err");
 }
 
 // ---------- convert ----------
@@ -233,11 +261,20 @@ async function run(target) {
   Object.values(bandEl).forEach((b) => b.classList.remove("working", "done"));
   el.classList.add("working");
   el.querySelector("small").textContent = "Converting…";
+  el.title = "Esc to cancel";
   status("Converting…");
 
-  const res = await api.convert(target, files, { maxKB: target === "img" ? maxKB : 0 });
-
-  busy = false;
+  const selection = files;
+  let res;
+  try {
+    res = await api.convert(target, selection, { maxKB: target === "img" ? maxKB : 0 });
+  } catch {
+    res = { ok: false, error: "Conversion failed. Please try again." };
+  } finally {
+    el.title = "";
+    busy = false;
+  }
+  if (files !== selection) return;
   render();
   if (res.ok) {
     el.classList.add("done");
@@ -245,7 +282,7 @@ async function run(target) {
     status(`Saved ${res.name}`, "ok");
     showResult(res);
   } else {
-    el.querySelector("small").textContent = "Failed";
+    if (res.error !== "Cancelled.") el.querySelector("small").textContent = "Failed";
     status(res.error, "err");
   }
 }
@@ -273,13 +310,15 @@ function showBack(res) {
   $("qr").hidden = true;
   $("phone").classList.remove("on");
   $("out-name").textContent = res.name;
-  $("out-name").title = res.out;
+  $("out-name").title = res.files.join("\n");
   $("out-meta").textContent = `${kb(res.size)} · drag it anywhere`;
 }
 
 async function phoneFromFront() {
   if (!files.length || busy) return;
-  const sizes = await api.fileSizes(files);
+  const selection = files;
+  const sizes = await api.fileSizes(selection);
+  if (selection !== files || busy || result) return;
   showBack({ files: [...files], name: files.length === 1 ? base(files[0]) : `${files.length} files`, size: sizes.reduce((a, b) => a + b, 0), thumb: null });
   $("card").classList.add("flipped");
   togglePhone();
@@ -303,26 +342,91 @@ async function togglePhone() {
     return;
   }
   $("out-meta").textContent = "Starting…";
-  const s = await api.share(result.files);
-  if (!result) return;
+  const sharing = result;
+  $("phone").disabled = true;
+  const s = await api.share(sharing.files).catch(() => ({ ok: false, error: "Unable to share." }));
+  $("phone").disabled = false;
+  if (result !== sharing) return;
   if (!s.ok) { $("out-meta").textContent = s.error; return; }
+  $("qr-img").title = "Verify SHA-256 on your phone: " + s.fingerprint;
   $("qr-img").src = s.qr;
   $("qr").hidden = false;
   $("result").hidden = true;
   $("phone").classList.add("on");
-  $("out-meta").textContent = result.files.length > 1 ? "Scan, then tap each file" : "Scan it on the same Wi-Fi";
+  $("out-meta").textContent = "Verify TLS · hover QR";
 }
 
 // ---------- events ----------
 
-document.querySelectorAll(".sizes button").forEach((b) => {
-  b.onclick = () => {
-    maxKB = Number(b.dataset.kb);
-    localStorage.setItem("maxKB", maxKB);
-    document.querySelectorAll(".sizes button").forEach((x) => x.classList.toggle("on", x === b));
-  };
-});
+const presets = [...document.querySelectorAll(".sizes [data-kb]")];
+const limit = $("limit");
+const custom = $("custom-size");
+
+function updateSize() {
+  for (const b of presets) b.classList.toggle("on", Number(b.dataset.kb) === maxKB);
+  const isCustom = !presets.some(b => Number(b.dataset.kb) === maxKB);
+  custom.textContent = isCustom ? maxKB + "K" : "Max size";
+  custom.classList.toggle("on", isCustom);
+}
+
+function setSize(value) {
+  maxKB = value;
+  localStorage.setItem("maxKB", value);
+  updateSize();
+}
+
+for (const b of presets) b.onclick = () => setSize(Number(b.dataset.kb));
+custom.onclick = () => {
+  custom.hidden = true;
+  limit.hidden = false;
+  limit.value = maxKB || "";
+  limit.focus();
+  limit.select();
+};
+limit.onblur = () => {
+  if (/^\d+$/.test(limit.value) && Number(limit.value) > 0) setSize(Number(limit.value));
+  limit.hidden = true;
+  custom.hidden = false;
+};
+limit.onkeydown = (e) => {
+  e.stopPropagation();
+  if (e.key === "Escape") {
+    limit.value = "";
+    limit.blur();
+  } else if (e.key === "Enter") {
+    if (/^\d+$/.test(limit.value) && Number(limit.value) > 0) limit.blur();
+    else limit.select();
+  }
+};
+
+async function paste() {
+  const selection = files;
+  try {
+    const next = await api.pasteFiles();
+    if (selection !== files || busy) return;
+    if (next.length === files.length) return feedback("No new supported files.");
+    showFiles(next);
+  } catch { feedback("Could not paste files."); }
+}
+
+function feedback(message) {
+  if (result) $("out-meta").textContent = message;
+  else status(message, "err");
+}
+
+async function copy() {
+  const current = result;
+  if (!current) return;
+  try {
+    await api.copyFiles(current.files);
+    if (current === result) feedback("Copied ✓");
+  } catch {
+    if (current === result) feedback("Could not copy file.");
+  }
+}
+
 $("reverse").onclick = () => setFiles([...files].reverse());
+document.querySelectorAll(".minimize").forEach((b) => (b.onclick = () => api.minimize()));
 document.querySelectorAll(".close").forEach((b) => (b.onclick = close));
 $("flip-back").onclick = () => { flipBack(); render(); status(files.length ? HINT_IDLE : HINT_EMPTY); };
 $("reveal").onclick = () => result && api.showInFolder(result.files[0]);
@@ -336,11 +440,31 @@ $("result").addEventListener("dragstart", (e) => {
   api.dragOut(result.files);
 });
 api.onDragDone(() => { draggingOut = false; $("card").classList.remove("drag"); });
-api.onShareSent(() => { if (result) $("out-meta").textContent = "Sent to your phone ✓"; });
+function finishShare(message) {
+  if (!result || $("qr").hidden) return;
+  $("qr").hidden = true;
+  $("qr-img").removeAttribute("src");
+  $("result").hidden = false;
+  $("phone").classList.remove("on");
+  $("out-meta").textContent = message;
+}
+api.onShareSent(remaining => {
+  if (!remaining) finishShare("Sent to your phone ✓");
+  else if (result) $("out-meta").textContent = remaining + " remaining";
+});
+api.onShareExpired(() => finishShare("Sharing stopped."));
 
 
 document.addEventListener("keydown", (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.altKey) return;
+  if (e.ctrlKey || e.metaKey) {
+    const action = { v: paste, c: copy, k: custom.onclick }[e.key.toLowerCase()];
+    if (action) {
+      e.preventDefault();
+      if (!busy && !e.repeat) action();
+    }
+    return;
+  }
   if (e.key === "Escape") return close();
   if (result && (e.key === "Backspace" || e.key === "ArrowLeft")) { flipBack(); render(); return status(files.length ? HINT_IDLE : HINT_EMPTY); }
   const map = { 1: "pdf", 2: "docx", 3: "img", p: "pdf", d: "docx", i: "img" };
@@ -353,17 +477,22 @@ document.addEventListener("keydown", (e) => {
     const next = i < 0 ? (e.key === "ArrowDown" ? 0 : usable.length - 1) : (i + (e.key === "ArrowDown" ? 1 : usable.length - 1)) % usable.length;
     setFocus(usable[next]);
   }
-  if (e.key === "Enter" && focused) run(focused);
+  if (e.key === "Enter" && focused && e.target === document.body) run(focused);
 });
 
 // drag & drop: adds to the current files
+let moving = null;
 const card = $("card");
-["dragenter", "dragover"].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); if (!draggingOut) card.classList.add("drag"); }));
+["dragenter", "dragover"].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); if (!draggingOut && moving === null && !busy) card.classList.add("drag"); }));
 ["dragleave", "drop"].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); if (ev === "drop" || !e.relatedTarget) card.classList.remove("drag"); }));
-document.addEventListener("drop", (e) => {
-  if (draggingOut) return;
-  const dropped = [...e.dataTransfer.files].map((f) => api.pathForFile(f)).filter(Boolean);
-  if (dropped.length) setFiles([...files, ...dropped.filter((p) => !files.includes(p))]);
+document.addEventListener("drop", async (e) => {
+  if (draggingOut || moving !== null || busy) return;
+  const dropped = [...e.dataTransfer.files];
+  if (!dropped.length) return;
+  const previous = files.length;
+  const next = await api.dropFiles(dropped);
+  showFiles(next);
+  if (next.length < previous + dropped.length) status("Skipped duplicate or unsupported files.", "err");
 });
 
 api.onFiles((list) => {

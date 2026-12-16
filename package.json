@@ -4,9 +4,11 @@
   "description": "Select files, press a shortcut, flip them to PDF, DOCX or an image.",
   "main": "src/main.js",
   "scripts": {
+    "test": "node --test",
     "start": "electron .",
     "samples": "node scripts/make-samples.js",
-    "media": "node scripts/make-media.js"
+    "media": "node scripts/make-media.js",
+    "build:deb": "bash scripts/build-deb.sh"
   },
   "keywords": [
     "pdf",
@@ -26,7 +28,9 @@
     "mupdf": "^1.28.6",
     "pdf-lib": "^1.17.1",
     "qrcode": "^1.5.4",
-    "sharp": "^0.35.6"
+    "selfsigned": "^5.5.0",
+    "sharp": "^0.35.6",
+    "yauzl": "^3.4.0"
   },
   "type": "module",
   "bin": {
@@ -36,10 +40,12 @@
     "bin",
     "src",
     "README.md",
+    "PRIVACY.md",
+    "SECURITY.md",
     "LICENSE"
   ],
   "engines": {
-    "node": ">=18"
+    "node": ">=22.12.0"
   },
   "repository": {
     "type": "git",

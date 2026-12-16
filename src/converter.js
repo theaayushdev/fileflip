@@ -1,14 +1,12 @@
 // fileflip conversion engine — pure Node, no Electron, so it can be tested on its own.
 import fs from "node:fs";
-import os from "node:os";
+import { makeScratch, removeScratch, sweepScratch } from "./scratch.js";
+import { validateInputs } from "./validate.js";
 import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
-import * as mupdf from "mupdf";
 import sharp from "sharp";
-import { PDFDocument } from "pdf-lib";
-import { Document, Packer, Paragraph, ImageRun, PageBreak } from "docx";
 import { kindOf } from "./kinds.js";
 
 const run = promisify(execFile);
@@ -21,14 +19,27 @@ const GAP = 24;         // px between pages when combining into one image
 // ---------- helpers ----------
 
 /** A path for the output next to the first input that never overwrites anything. */
-export function outputPath(files, ext) {
+export function outputPath(files, ext, outputDir) {
   const first = files[0];
-  const dir = path.dirname(first);
+  const dir = outputDir ?? path.dirname(first);
   let base = path.basename(first, path.extname(first));
   if (files.length > 1) base += "-combined";
   let candidate = path.join(dir, `${base}${ext}`);
-  for (let i = 1; fs.existsSync(candidate); i++) candidate = path.join(dir, `${base} (${i})${ext}`);
+  for (let i = 1; fs.lstatSync(candidate, { throwIfNoEntry: false }); i++) candidate = path.join(dir, `${base} (${i})${ext}`);
   return candidate;
+}
+
+// Reserve the output only once encoding succeeds, including concurrent CLI jobs.
+function save(files, ext, bytes, outputDir) {
+  for (;;) {
+    const out = outputPath(files, ext, outputDir);
+    try {
+      fs.writeFileSync(out, bytes, { flag: "wx", mode: 0o600 });
+      return out;
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+    }
+  }
 }
 
 /** Natural sort so "page2" comes before "page10" — used when the caller gives no order. */
@@ -39,7 +50,7 @@ const MAX_SIDE = 2480; // A4 at 300 dpi: plenty for print, keeps phone photos fr
 
 /** A photo normalised for embedding: upright, white background, capped size, JPEG. */
 const pageJpeg = (input) =>
-  sharp(input).rotate().resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
+  sharp(input, { limitInputPixels: 80000000 }).rotate().resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
     .flatten({ background: "#ffffff" }).jpeg({ quality: 85, mozjpeg: true }).toBuffer();
 
 function findLibreOffice() {
@@ -52,21 +63,12 @@ function findLibreOffice() {
   return candidates.find((c) => fs.existsSync(c)) || null;
 }
 
-/** A scratch folder LibreOffice can read — the snap build cannot see /tmp or hidden folders. */
-function scratchDir(soffice) {
-  const root = soffice && soffice.startsWith("/snap/")
-    ? path.join(os.homedir(), "snap", "libreoffice", "common", "fileflip-tmp")
-    : path.join(os.tmpdir(), "fileflip");
-  fs.mkdirSync(root, { recursive: true });
-  return { job: fs.mkdtempSync(path.join(root, "job-")), profile: path.join(root, "profile") };
-}
-
 /** Run LibreOffice headless; returns the converted file's bytes. */
 async function libreOffice(file, targetExt, { pdfImport = false } = {}) {
   const soffice = findLibreOffice();
   if (!soffice) throw new Error("LibreOffice is needed for this conversion. Install it from libreoffice.org and try again.");
-  // Own profile so it works even while the user has LibreOffice open; kept between runs so it starts faster.
-  const { job: dir, profile } = scratchDir(soffice);
+  const dir = makeScratch(soffice.startsWith("/snap/"));
+  const profile = path.join(dir, "profile");
   try {
     const src = path.join(dir, "input" + path.extname(file).toLowerCase());
     fs.copyFileSync(file, src);
@@ -78,28 +80,50 @@ async function libreOffice(file, targetExt, { pdfImport = false } = {}) {
     if (!fs.existsSync(out)) throw new Error("LibreOffice could not convert " + path.basename(file));
     return fs.readFileSync(out);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeScratch(dir);
   }
 }
 
 /** Render every page of a PDF to PNG buffers. */
-function renderPdf(bytes) {
+async function renderPdf(bytes, budget) {
+  const mupdf = await import("mupdf");
   const doc = mupdf.Document.openDocument(bytes, "application/pdf");
-  const scale = RENDER_DPI / 72;
-  const pages = [];
-  for (let i = 0; i < doc.countPages(); i++) {
-    const pix = doc.loadPage(i).toPixmap(mupdf.Matrix.scale(scale, scale), mupdf.ColorSpace.DeviceRGB, false, true);
-    pages.push(Buffer.from(pix.asPNG()));
-  }
-  return pages;
+  try {
+    if (doc.needsPassword()) throw new Error("Unlock the PDF before converting.");
+    const scale = RENDER_DPI / 72;
+    if (!doc.countPages() || doc.countPages() > 100) throw new Error("Use a PDF with 1–100 pages.");
+    const pages = [];
+    for (let i = 0; i < doc.countPages(); i++) {
+      const page = doc.loadPage(i);
+      try {
+        const [x0,y0,x1,y1] = page.getBounds();
+        const w = Math.ceil((x1 - x0) * scale), h = Math.ceil((y1 - y0) * scale);
+        budget.remaining -= w * h;
+        if (!(w > 0 && h > 0 && w <= 16000 && h <= 16000 && budget.remaining >= 0)) {
+          throw new Error("Too many pixels. Split the document first.");
+        }
+        const pix = page.toPixmap(mupdf.Matrix.scale(scale, scale), mupdf.ColorSpace.DeviceRGB, false, true);
+        try { pages.push(Buffer.from(pix.asPNG())); }
+        finally { pix.destroy(); }
+      } finally { page.destroy(); }
+    }
+    return pages;
+  } finally { doc.destroy(); }
 }
 
 /** Turn any supported file into a list of page images (PNG buffers). */
-async function toPageImages(file) {
+async function toPageImages(file, budget) {
   const kind = kindOf(file);
-  if (kind === "image") return [await sharp(fs.readFileSync(file)).rotate().resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true }).flatten({ background: "#ffffff" }).png().toBuffer()];
-  if (kind === "pdf") return renderPdf(fs.readFileSync(file));
-  if (kind === "office") return renderPdf(await libreOffice(file, "pdf"));
+  if (kind === "image") {
+    const { data, info } = await sharp(file, { limitInputPixels: 80000000 }).rotate()
+      .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
+      .flatten({ background: "#ffffff" }).png().toBuffer({ resolveWithObject: true });
+    budget.remaining -= info.width * info.height;
+    if (budget.remaining < 0) throw new Error("Too many pixels. Try fewer files.");
+    return [data];
+  }
+  if (kind === "pdf") return renderPdf(fs.readFileSync(file), budget);
+  if (kind === "office") return renderPdf(await libreOffice(file, "pdf"), budget);
   throw new Error(`Unsupported file: ${path.basename(file)}`);
 }
 
@@ -119,6 +143,9 @@ async function combine(pages) {
   const rows = Math.ceil(scaled.length / cols);
   const width = colW[0] + GAP + colW[1] + GAP * 2;
   const height = rows * targetH + (rows - 1) * GAP + GAP * 2;
+  if (width * height > 90000000 || width > 65000 || height > 65000) {
+    throw new Error("Combined image too large. Try fewer files.");
+  }
   const composites = scaled.map((s, i) => ({
     input: s.buf,
     left: GAP + (i % cols === 1 ? colW[0] + GAP : 0),
@@ -129,36 +156,55 @@ async function combine(pages) {
 
 /** Compress to JPEG under maxKB: lower quality first, then shrink dimensions. */
 async function fitUnder(png, maxKB) {
-  const limit = maxKB * 1024;
+  const limit = maxKB * 1000; // upload forms may use decimal KB
   let width = (await sharp(png).metadata()).width;
   for (let attempt = 0; attempt < 12; attempt++) {
     for (const quality of [90, 80, 70, 60, 50]) {
       const out = await sharp(png).resize({ width }).jpeg({ quality, mozjpeg: true }).toBuffer();
       if (out.length <= limit) return out;
     }
-    width = Math.round(width * 0.8);
+    if (width === 1) break;
+    width = Math.max(1, Math.round(width * 0.8));
   }
   throw new Error(`Could not get the image under ${maxKB} KB.`);
 }
 
 // ---------- public conversions ----------
 
-export async function toImage(files, { maxKB = 0 } = {}) {
+export async function toImage(files, { maxKB = 0, outputDir } = {}) {
+  if (!Number.isSafeInteger(maxKB) || maxKB < 0) throw new Error("Enter a whole number of KB.");
+  const budget = { remaining: 80000000 };
   const pages = [];
-  for (const f of files) pages.push(...(await toPageImages(f)));
+  for (const f of files) pages.push(...(await toPageImages(f, budget)));
   const png = await combine(pages);
-  if (maxKB > 0) {
-    const out = outputPath(files, ".jpg");
-    fs.writeFileSync(out, await fitUnder(png, maxKB));
-    return out;
-  }
-  const out = outputPath(files, ".png");
-  fs.writeFileSync(out, png);
-  return out;
+  return maxKB > 0
+    ? save(files, ".jpg", await fitUnder(png, maxKB), outputDir)
+    : save(files, ".png", png, outputDir);
 }
 
-export async function toPdf(files) {
-  if (files.length === 1 && kindOf(files[0]) === "pdf") throw new Error("This file is already a PDF.");
+async function compressPdf(files, outputDir) {
+  const mupdf = await import("mupdf");
+  const bytes = fs.readFileSync(files[0]);
+  const doc = mupdf.Document.openDocument(bytes, "application/pdf");
+  try {
+    if (doc.needsPassword() || !doc.asPDF()?.getTrailer().get("Encrypt").isNull()) {
+      throw new Error("Unlock the PDF before compressing.");
+    }
+    if (!doc.countPages()) throw new Error("The PDF has no pages.");
+    // Deduplicate resources and compress streams without rasterizing text.
+    if (doc.countPages() > 1000) throw new Error("Too many PDF pages.");
+    const buffer = doc.saveToBuffer("garbage=4,compress,compress-fonts,compress-images,objstms");
+    try {
+      const data = buffer.asUint8Array();
+      if (data.length >= bytes.length) throw new Error("PDF already optimized. No copy saved.");
+      return save(files, ".pdf", data, outputDir);
+    } finally { buffer.destroy(); }
+  } finally { doc.destroy(); }
+}
+
+export async function toPdf(files, { outputDir } = {}) {
+  if (files.length === 1 && kindOf(files[0]) === "pdf") return compressPdf(files, outputDir);
+  const { PDFDocument } = await import("pdf-lib");
   const merged = await PDFDocument.create();
   for (const f of files) {
     const kind = kindOf(f);
@@ -168,33 +214,32 @@ export async function toPdf(files) {
       merged.addPage([img.width, img.height]).drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
     } else {
       const bytes = kind === "pdf" ? fs.readFileSync(f) : await libreOffice(f, "pdf");
-      const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      const src = await PDFDocument.load(bytes);
+      if (src.getPageCount() + merged.getPageCount() > 1000) throw new Error("Too many PDF pages.");
       (await merged.copyPages(src, src.getPageIndices())).forEach((p) => merged.addPage(p));
     }
   }
-  const out = outputPath(files, ".pdf");
-  fs.writeFileSync(out, await merged.save());
-  return out;
+  return save(files, ".pdf", await merged.save(), outputDir);
 }
 
-export async function toDocx(files) {
+export async function toDocx(files, { outputDir } = {}) {
   // A single PDF / office file: let LibreOffice produce an editable document.
   if (files.length === 1 && kindOf(files[0]) !== "image") {
     const kind = kindOf(files[0]);
     if (path.extname(files[0]).toLowerCase() === ".docx") throw new Error("This file is already a DOCX.");
     if (findLibreOffice()) {
       const bytes = await libreOffice(files[0], "docx", { pdfImport: kind === "pdf" });
-      const out = outputPath(files, ".docx");
-      fs.writeFileSync(out, bytes);
-      return out;
+      return save(files, ".docx", bytes, outputDir);
     }
   }
   // Otherwise: one page per image / rendered page, fitted to A4 with margins.
+  const { Document, Packer, Paragraph, ImageRun, PageBreak } = await import("docx");
   const maxW = 600, maxH = 860; // px at 96 dpi inside A4 margins
+  const budget = { remaining: 80000000 };
   const children = [];
   let first = true;
   for (const f of files) {
-    for (const png of await toPageImages(f)) {
+    for (const png of await toPageImages(f, budget)) {
       const jpg = await pageJpeg(png);
       const { width, height } = await sharp(jpg).metadata();
       const s = Math.min(maxW / width, maxH / height, 1);
@@ -204,9 +249,7 @@ export async function toDocx(files) {
     }
   }
   const doc = new Document({ sections: [{ properties: { page: { margin: { top: 720, bottom: 720, left: 720, right: 720 } } }, children }] });
-  const out = outputPath(files, ".docx");
-  fs.writeFileSync(out, await Packer.toBuffer(doc));
-  return out;
+  return save(files, ".docx", await Packer.toBuffer(doc), outputDir);
 }
 
 /** A small preview of a result for the back of the card: JPEG data URL, or null (e.g. DOCX). */
@@ -215,6 +258,7 @@ export async function thumbnail(file, side = 360) {
   let src;
   if (kind === "image") src = fs.readFileSync(file);
   else if (kind === "pdf") {
+    const mupdf = await import("mupdf");
     const doc = mupdf.Document.openDocument(fs.readFileSync(file), "application/pdf");
     const page = doc.loadPage(0);
     const [x0, y0, x1, y1] = page.getBounds();
@@ -227,11 +271,15 @@ export async function thumbnail(file, side = 360) {
 
 /** Files are used in the order given — the popup lets the user reorder them. */
 export async function convert(target, inputFiles, opts = {}) {
+  if (!inputFiles.length) throw new Error("Select a file first.");
   const files = inputFiles.map((f) => path.resolve(f));
   const bad = files.filter((f) => !kindOf(f));
   if (bad.length) throw new Error(`Can't convert ${path.basename(bad[0])} (unsupported type).`);
-  if (target === "pdf") return toPdf(files);
-  if (target === "docx") return toDocx(files);
+  sweepScratch();
+  await validateInputs(files);
+  if (opts.maxKB && target !== "img") throw new Error("--max applies to images only.");
+  if (target === "pdf") return toPdf(files, opts);
+  if (target === "docx") return toDocx(files, opts);
   if (target === "img") return toImage(files, opts);
   throw new Error("Unknown target " + target);
 }

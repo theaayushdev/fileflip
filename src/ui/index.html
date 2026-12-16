@@ -14,6 +14,7 @@
     <section class="card" id="card">
       <div class="flipper">
         <div class="face front">
+          <button class="minimize" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 12 12" width="9" height="9"><path d="M1 6h10" /></svg></button>
           <button class="close" title="Close (Esc)" aria-label="Close"><svg viewBox="0 0 12 12" width="9" height="9"><path d="M2 2l8 8M10 2l-8 8" /></svg></button>
 
           <div class="body">
@@ -48,10 +49,11 @@
 
         <div class="face back" aria-live="polite">
           <button class="flip-back" id="flip-back" title="Back to the file (←)" aria-label="Back to the file"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M4.5 2.5 2 5l2.5 2.5M2 5h5.2a2.6 2.6 0 0 1 0 5.2H6" /></svg></button>
+          <button class="minimize" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 12 12" width="9" height="9"><path d="M1 6h10" /></svg></button>
           <button class="close" title="Close (Esc)" aria-label="Close"><svg viewBox="0 0 12 12" width="9" height="9"><path d="M2 2l8 8M10 2l-8 8" /></svg></button>
 
           <!-- drag this anywhere: a chat, a mail, an upload form -->
-          <div class="result" id="result" draggable="true" title="Drag the file anywhere">
+          <div class="result" id="result" draggable="true" title="Drag anywhere or copy with Ctrl+C">
             <img id="thumb" alt="" draggable="false" hidden />
             <svg class="doc big" id="thumb-doc" viewBox="0 0 40 48" width="46" height="55" hidden><path d="M6 1.5h20l10.5 10.5v32a2.5 2.5 0 0 1-2.5 2.5H6a2.5 2.5 0 0 1-2.5-2.5V4A2.5 2.5 0 0 1 6 1.5z" /><path d="M26 1.5V12h10.5" /><text id="thumb-ext" x="20" y="37" text-anchor="middle"></text></svg>
           </div>
@@ -72,7 +74,8 @@
     <div class="bands" id="bands"></div>
 
     <div class="sizes" id="sizes" role="radiogroup" aria-label="Maximum image size">
-      <span class="sizes-label">Max size</span>
+      <button class="sizes-label" id="custom-size" title="Enter a custom image limit in KB (Ctrl+K)">Max size</button>
+      <input id="limit" type="text" inputmode="numeric" maxlength="6" aria-label="Custom image limit in KB" hidden />
       <button data-kb="0">Off</button>
       <button data-kb="100">100K</button>
       <button data-kb="200">200K</button>
