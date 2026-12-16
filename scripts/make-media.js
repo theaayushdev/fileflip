@@ -19,7 +19,7 @@ for (const f of fs.readdirSync(path.join(ROOT, "docs/samples"))) fs.copyFileSync
 
 // 1. record
 console.log("recording…");
-execFileSync(require("electron"), ["--no-sandbox", `--user-data-dir=${path.join(TMP, "profile")}`, ROOT], {
+execFileSync(require("electron"), [`--user-data-dir=${path.join(TMP, "profile")}`, ROOT], {
   stdio: ["ignore", "ignore", "inherit"],
   env: { ...process.env, FILEFLIP_SCRIPT: path.join(ROOT, "scripts/record.js"), FILEFLIP_OUT: RAW, FILEFLIP_WORK: WORK, FILEFLIP_NODE: process.execPath },
   timeout: 120_000,

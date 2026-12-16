@@ -8,23 +8,45 @@ const OUT = process.env.FILEFLIP_OUT;   // where PNGs + manifest go
 const WORK = process.env.FILEFLIP_WORK; // scratch copy of docs/samples (outputs land here)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export default async function record({ app, win }) {
+export default async function record({ app, win, showPopup }) {
   // Keep the window open: success normally auto-closes it.
   ipcMain.removeHandler("close");
   ipcMain.handle("close", () => {});
 
   const wc = win.webContents;
   const js = (code) => wc.executeJavaScript(code);
-  const capture = async () => (await wc.capturePage()).toPNG();
+  // Capture settled states even when Chromium throttles background animations.
+  wc.setBackgroundThrottling(false);
+  await wc.insertCSS(`
+    * { transition: none !important; }
+    .card .flipper, .card .face { transform: none !important; }
+    .card:not(.flipped) .back, .card.flipped .front { display: none !important; }
+  `);
+  const capture = async () => {
+    // Drain the previous frame on displays that only repaint on capture.
+    await wc.capturePage();
+    await wait(120);
+    return (await wc.capturePage()).toPNG();
+  };
   const save = async (name) => fs.writeFileSync(path.join(OUT, name), await capture());
-  const setFiles = async (names) => { wc.send("files", names.map((n) => path.join(WORK, n))); await wait(950); };
+  const setFiles = async (names) => { await showPopup(names.map((n) => path.join(WORK, n))); await wait(950); };
   const center = (sel) => js(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; })()`);
   const hover = async ([x, y]) => { wc.sendInputEvent({ type: "mouseMove", x, y }); await wait(220); };
   const click = async ([x, y]) => {
     wc.sendInputEvent({ type: "mouseDown", x, y, button: "left", clickCount: 1 });
     wc.sendInputEvent({ type: "mouseUp", x, y, button: "left", clickCount: 1 });
   };
-  const waitStatus = async (cls) => { for (let i = 0; i < 100 && !(await js(`document.getElementById("status").classList.contains("${cls}")`)); i++) await wait(100); };
+  const waitForResult = async () => {
+    for (let i = 0; i < 150; i++) {
+      if (await js('document.querySelector("#card.flipped #out-name")?.textContent.length > 0')) {
+        wc.invalidate();
+        await wait(300);
+        return;
+      }
+      await wait(100);
+    }
+    throw new Error("Timed out waiting for the result card");
+  };
   const cleanOutputs = () => fs.readdirSync(WORK).filter((f) => /combined|^id-card\.(jpg|png)|\(\d\)/.test(f)).forEach((f) => fs.rmSync(path.join(WORK, f)));
   const PARK = [8, 8]; // in the transparent margin: hovers nothing
 
@@ -38,7 +60,7 @@ export default async function record({ app, win }) {
     await setFiles(["id-card.pdf"]); await save(`${theme}-single.png`);
     await setFiles(["id-front.png", "id-back.jpg"]); await save(`${theme}-multi.png`);
     await hover(await center('[data-target="img"] .label')); await save(`${theme}-hover.png`);
-    await click(await center('[data-target="img"] .label')); await waitStatus("ok");
+    await click(await center('[data-target="img"] .label')); await waitForResult();
     await hover(PARK); await wait(1400); await save(`${theme}-saved.png`); // after the card has flipped
     cleanOutputs();
   }
@@ -66,7 +88,7 @@ export default async function record({ app, win }) {
   const img = await center('[data-target="img"] .label');
   await hover(img); await key(1, img, 500, { moveFrom: chip });
   await click(img); await wait(60); await key(1, img, 500, { press: true });
-  await waitStatus("ok"); await wait(1300); // the card flips to the result
+  await waitForResult(); await wait(1300); // the card flips to the result
   await key(1, img, 2000);
   const saved = fs.readdirSync(WORK).find((f) => /^id-card\.jpg$/.test(f));
   frames.push({ result: saved && path.join(WORK, saved), scene: 2, ms: 3200 });
@@ -78,7 +100,7 @@ export default async function record({ app, win }) {
   const pdf = await center('[data-target="pdf"] .label');
   await hover(pdf); await key(3, pdf, 600, { moveFrom: start });
   await click(pdf); await wait(60); await key(3, pdf, 400, { press: true });
-  await waitStatus("ok"); await wait(150);
+  await waitForResult(); await wait(950);
   await key(3, pdf, 2200);
 
   fs.writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify({ frames, window: win.getContentSize() }, null, 2));

@@ -5,7 +5,7 @@
 ```sh
 git clone https://github.com/theaayushdev/fileflip.git
 cd fileflip
-npm install
+npm ci
 npm link            # optional: puts your working copy on PATH as `fileflip`
 ```
 
@@ -17,7 +17,7 @@ npm start -- docs/samples/id-card.pdf      # with a file
 node bin/fileflip.js docs/samples/*.png    # through the real launcher
 ```
 
-On Ubuntu, if Electron complains about `chrome-sandbox`, use the launcher (it adds `--no-sandbox`) or run `npx electron --no-sandbox . <files>`.
+Use a system with a working Chromium sandbox or the [Debian package](release.md). Run `npm test` for engine and security tests. On Linux with Xvfb and xauth, `scripts/check-popup.sh` runs the Electron smoke test on an isolated display.
 
 ## Test conversions without the window
 
@@ -40,7 +40,7 @@ Outputs land next to the inputs, in `docs/samples/`. They're git-ignored, so del
 | 2 images → DOCX | 2 pages, < 1 MB |
 | 1 PDF → DOCX (LibreOffice installed) | editable text |
 | 1 DOCX → PDF | needs LibreOffice. Clear error without it. |
-| 1 PDF → PDF | button disabled: "Already a PDF" |
+| 1 PDF → PDF | smaller searchable copy or a message if already optimized |
 | Files with spaces in names | work via shortcut and drag and drop |
 | Same name already exists | `name (1).ext`, nothing overwritten |
 | Files shortcut (Linux) | after `nautilus -q`, Ctrl+Alt+C opens the popup with the selection |
@@ -54,7 +54,13 @@ bin/fileflip.js            the `fileflip` command (launch, setup, remove, conver
 src/main.js                Electron main process
 src/preload.cjs            API exposed to the page
 src/ui/                    popup: index.html, style.css, app.js, icon
+src/jobs.js                worker startup, timeout and cancellation
 src/worker.js              runs one conversion in plain Node
+src/validate.js            input signatures, Office archive and size checks
+src/scratch.js             private working directories and crash cleanup
+src/clipboard.js           clipboard files and screenshots
+src/share.js               local HTTPS transfers and single-use links
+src/release.js             detached signature verification
 src/converter.js           conversion engine
 src/kinds.js               file-type detection
 src/windows-selection.js   Explorer selection via PowerShell
@@ -66,7 +72,7 @@ docs/                      documentation, samples, media
 
 ## Screenshots and demo video
 
-All images and the video in the docs come from the **real app**, not mock-ups:
+The recorder captures the running app with transitions disabled for still frames. It uses the fictional documents in the samples directory.
 
 ```sh
 node scripts/make-samples.js     # fake ID card → docs/samples
@@ -76,17 +82,11 @@ node scripts/make-media.js       # → docs/media/*.png, demo.mp4, demo.gif
 `make-media.js` starts Electron with `FILEFLIP_SCRIPT=scripts/record.js`. That script runs inside the app: it switches light/dark, loads the sample files, moves and clicks with `sendInputEvent`, waits for real conversions and saves each state with `capturePage()`. `make-media.js` then:
 
 1. puts each screenshot on a plain gradient backdrop,
-2. renders 24 fps video frames: popup scaled 1.5×, a caption, a drawn pointer gliding between keyframes, and the actual output image,
+2. renders 24 fps video frames: popup at native size, a caption, a drawn pointer gliding between keyframes, and the actual output image,
 3. encodes `demo.mp4` (H.264) and `demo.gif` (800 px, 15 fps, 128 colours) with ffmpeg.
 
 `FILEFLIP_SCRIPT` is a dev hook: when set, `main.js` imports that module and hands it the window. Nothing in it is used in normal runs.
 
-## Publishing to npm
+## Before release
 
-```sh
-npm login
-npm version patch          # or minor / major
-npm publish
-```
-
-`package.json` → `files` limits the package to `bin/`, `src/` and `README.md` (~55 KB). Docs media and samples stay on GitHub only.
+Run the [security checks](../SECURITY.md) and follow the [release guide](release.md) for builds and signing. Check the npm file list locally with `npm pack --dry-run`. Documentation images and sample files live in the repository.

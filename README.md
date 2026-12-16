@@ -1,228 +1,170 @@
 <div align="center">
-
-<img src="src/ui/icon.png" width="88" alt="fileflip icon" />
+  <img src="src/ui/icon.png" width="72" alt="" />
 
 # fileflip
 
-**Select files, press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>, click PDF, DOCX or IMG. Done in about a second.**
+**Turn a two-page scan into one upload-ready image, right from your file manager.**
 
-Linux · Windows · installed with npm
+Select files · Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd> · Choose **PDF**, **DOCX** or **IMG**
 
-<img src="docs/media/demo.gif" width="760" alt="fileflip demo: a two-page PDF becomes one image under 300 KB, then two photos become one PDF" />
+[Install](#install) · [Try the sample](#try-the-sample) · [Shortcuts](#shortcuts) · [Command line](#command-line) · [Privacy](PRIVACY.md)
 
-<sub>▶ Full-quality video: <a href="docs/media/demo.mp4">docs/media/demo.mp4</a></sub>
+  <img src="docs/media/demo.gif" width="760" alt="Fileflip converts a two-page PDF into a JPG under 300 KB, then combines two photos into a PDF." />
+
+[Watch the MP4](docs/media/demo.mp4) · Linux (GNOME Files) · Windows (experimental)
 
 </div>
 
----
+## Try the sample
 
-## Why
+Imagine a form asks for **both sides of an ID in one image under 300 KB**. Your scanner gave you a PDF with a page for each side.
 
-Online forms often ask for things like *"Upload both sides of your citizenship certificate as **one** image, **under 300 KB**."* Usually all you have is a 2-page PDF from a scanner. The normal route is to open the PDF, export it, open an editor, paste both pages, save as PNG, then find a website to compress it. That takes many steps and several apps.
+1. After [installation](#install), select the [sample PDF](docs/samples/id-card.pdf) in your file manager.
+2. Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd>, select **300K** and click **IMG**.
+3. Drag the saved preview into the upload form, or click **Folder** to find `id-card.jpg` beside the PDF.
 
-With fileflip, you select the PDF, press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> and click **IMG**. You get `citizenship.jpg` next to the original: both pages side by side, under 300 KB.
+<p align="center">
+  <img src="docs/media/result-side-by-side.jpg" width="640" alt="Two sides of a fictional ID placed side by side in the exported JPG" /><br/>
+  <sub>Actual output from the sample PDF · <a href="docs/media/result-side-by-side.jpg">Open the JPG</a></sub>
+</p>
 
-<p align="center"><img src="docs/media/result-side-by-side.jpg" width="640" alt="Output: front and back of a sample ID card placed side by side in one JPG" /><br/><sub>Real output from <code>docs/samples/id-card.pdf</code>: 2 pages → 1 image, 77 KB</sub></p>
-
----
-
-## Contents
-
-- [Install](#install)
-- [Use it](#use-it)
-- [What converts to what](#what-converts-to-what)
-- [The popup](#the-popup)
-- [Command line](#command-line)
-- [How it works](#how-it-works)
-- [Troubleshooting](#troubleshooting)
-- [Uninstall](#uninstall)
-- [Development](#development)
-- [Licence](#licence)
-
----
+Fileflip converts files on your computer. You can use it offline after installation. [Phone sharing](#send-to-a-phone) is optional.
 
 ## Install
 
-You need **Node.js 18 or newer** ([nodejs.org](https://nodejs.org)).
+### From source
 
-```sh
-npm install -g fileflip
-fileflip setup
-```
-
-`npm install` downloads fileflip and its own copy of Electron (about 100 MB, once).
-`fileflip setup` adds the keyboard shortcut and the right-click entry for your system. See [Use it](#use-it).
-
-> **Private repo note:** until fileflip is published to npm, install it from a clone:
-> ```sh
-> git clone https://github.com/theaayushdev/fileflip.git
-> cd fileflip && npm install && npm link
-> fileflip setup
-> ```
-
-**Optional: LibreOffice.** Needed only for **Word → PDF/IMG** and **PDF → editable DOCX**. Everything else works without it. Get it from [libreoffice.org](https://www.libreoffice.org), or on Ubuntu: `sudo apt install libreoffice`.
-
----
-
-## Use it
-
-### Linux (GNOME Files / Nautilus)
-
-| How | Steps |
-|---|---|
-| **Shortcut** | In Files, select one or more files → <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> |
-| **Right-click** | Right-click the files → **Scripts** → **Convert with fileflip** |
-| **Drag and drop** | Open **fileflip** from the app menu and drag files into the box |
-
-> `fileflip setup` restarts Files (`nautilus -q`) for you: Files runs in the background and only reads new shortcuts when it starts. The shortcut works in Files windows; on Desktop icons use right-click → Scripts.
->
-> The shortcut works inside the Files window. For files on the desktop, open fileflip from the app menu and drag them in.
-
-### Windows (Explorer)
-
-| How | Steps |
-|---|---|
-| **Shortcut** | In Explorer, select files → <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> |
-| **Right-click** | Right-click → **Convert with fileflip**. On Windows 11 it's under **Show more options** |
-| **Tray** | Click the fileflip icon in the tray and drag files in |
-
-`setup` starts fileflip in the tray and adds it to sign-in, so the shortcut is always ready.
-
-> ⚠️ The Windows integration is written but **not yet tested on a real Windows PC**. Please report anything that doesn't work.
-
----
-
-## What converts to what
-
-| From ↓ &nbsp; To → | **PDF** | **DOCX** | **IMG** |
-|---|---|---|---|
-| **PDF** | merges several PDFs into one | editable Word file ¹ | all pages in one image |
-| **Word / ODT / RTF / TXT** | ✓ ¹ | — | ✓ ¹ |
-| **PowerPoint / Excel / ODP / ODS** | ✓ ¹ | — | ✓ ¹ |
-| **PNG / JPG / WebP / HEIC / TIFF / GIF / BMP** | one page per image | one page per image | combined into one image |
-
-¹ uses LibreOffice
-
-**Several files at once:** they always become **one** output, in the order shown in the popup. Use **Swap order** to reverse it, or **×** to drop a file.
-
-**How pages are laid out in one image:**
-
-| Pages | Layout |
-|---|---|
-| 1 | as is |
-| 2 | side by side (front \| back) |
-| 3 or more | 2-column grid: 1 \| 2, 3 \| 4, … |
-
-Pages are scaled to the same height so they line up, with a white margin.
-
-**Max size** (Off / 100K / 200K / 300K / 500K). With a limit set, the image is saved as **JPG**, because PNG barely shrinks. fileflip lowers JPEG quality first (90 → 50). If that's not enough, it shrinks the image dimensions 20% at a time until the file fits. **Off** saves a full-quality PNG. Your choice is remembered.
-
-**Where files go:** next to the first input. The name is the input's name, plus `-combined` when several files were merged. Nothing is ever overwritten: if the name exists you get `name (1).jpg`.
-
----
-
-## The popup
-
-| Light | Dark |
-|---|---|
-| <img src="docs/media/light-single.png" alt="One PDF selected, light mode" /> | <img src="docs/media/dark-single.png" alt="One PDF selected, dark mode" /> |
-| <img src="docs/media/light-multi.png" alt="Two files selected, light mode" /> | <img src="docs/media/dark-multi.png" alt="Two files selected, dark mode" /> |
-| <img src="docs/media/light-hover.png" alt="Pointing at IMG" /> | <img src="docs/media/dark-saved.png" alt="After saving, with Show in folder" /> |
-| <img src="docs/media/light-empty.png" alt="Empty drop window" /> | <img src="docs/media/dark-empty.png" alt="Empty drop window, dark" /> |
-
-The layout follows the original sketch: the **file card**, with three rounded bands on its right edge, **PDF**, **DOCX** and **IMG** from top to bottom. They slide out from behind the card when the popup opens, right where your mouse pointer is; the one you point at moves out a little.
-
-**Keys:** <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> (or <kbd>P</kbd> <kbd>D</kbd> <kbd>I</kbd>) pick PDF / DOCX / IMG · <kbd>↑</kbd> <kbd>↓</kbd> and <kbd>Enter</kbd> work too · <kbd>Esc</kbd> closes.
-
-**After saving, the card flips over** and its back shows the result: a preview of the image or the PDF's first page, its name and size. From there:
-
-- **Drag the preview** straight into a chat, an email or an upload form.
-- **Phone** shows a QR code. Scan it with a phone on the same Wi-Fi and the file downloads there. The link is random, serves only that one file, and stops when you close the popup (or after 10 minutes).
-- **Folder** opens the folder with the file selected. The arrow in the corner (or <kbd>←</kbd>) turns the card over again to convert to something else.
-
-**Just want it on your phone?** The front of the card has **Phone** too: it sends the original file(s) without converting. With several files the phone gets a small page with one link per file.
-
-**Options that don't apply are greyed out.** For example, PDF → PDF on a single PDF shows "Already a PDF".
-
-**Look:** black and white only, following the system light/dark setting: solid shapes with hairline edges. The band you point at inverts.
-
----
-
-## Command line
-
-Same engine, no window. Useful in scripts or over SSH.
-
-```sh
-fileflip convert img --max 300 citizenship.pdf     # → citizenship.jpg, under 300 KB
-fileflip convert img scan.pdf                      # → scan.png, full quality
-fileflip convert pdf front.jpg back.jpg            # → front-combined.pdf
-fileflip convert docx letter.pdf                   # → letter.docx (editable, needs LibreOffice)
-fileflip convert pdf report.docx                   # → report.pdf (needs LibreOffice)
-
-fileflip                     # open the empty drop window
-fileflip a.pdf b.png         # open the popup with these files
-fileflip setup | remove      # add / remove shortcut and menu entries
-fileflip --help
-```
-
----
-
-## How it works
-
-```mermaid
-flowchart LR
-    A["Files / Explorer<br/>Ctrl+Alt+C or right-click"] --> B["fileflip command<br/>(bin/fileflip.js, Node)"]
-    B -->|"starts, or hands files to<br/>the running instance"| C["Popup<br/>(Electron)"]
-    C -->|"click PDF / DOCX / IMG"| D["Worker<br/>(src/worker.js, Node)"]
-    D --> E["converter.js"]
-    E --> F["MuPDF<br/>render PDF pages"]
-    E --> G["sharp<br/>combine, resize, compress"]
-    E --> H["pdf-lib / docx<br/>build PDF & Word files"]
-    E --> I["LibreOffice<br/>Word ↔ PDF (optional)"]
-    E -->|"saved next to original"| J["citizenship.jpg"]
-```
-
-More detail on each part, the design choices and platform quirks: **[docs/how-it-works.md](docs/how-it-works.md)**.
-
----
-
-## Troubleshooting
-
-| Problem | Fix |
-|---|---|
-| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> does nothing in Files | Run `nautilus -q` once (it keeps running in the background), then reopen Files. |
-| Still nothing | Check `~/.cache/fileflip.log`. If it has a `launch:` line, the shortcut works and the popup failed: the error follows that line. No line means Files didn't run the script; re-run `fileflip setup`. |
-| "LibreOffice is needed for this conversion" | Install LibreOffice (see [Install](#install)). Only Word/Office files and PDF → editable DOCX need it. |
-| PDF → DOCX looks messy | Expected for complex layouts: PDFs store positioned text, not paragraphs. Simple text converts well. |
-| "Could not get the image under N KB" | The content is too detailed for that limit even at small sizes. Choose a larger limit. |
-| Image too blurry after **Max size** | Use the next limit up. Many pages in one image means each page gets fewer pixels. |
-| Popup appears but has no files (Windows shortcut) | The shortcut reads the selection of the Explorer window in front. Click inside the Explorer window first, then press it. |
-| Electron sandbox error on Linux | The launcher adds `--no-sandbox` automatically when Ubuntu blocks the sandbox helper. If you start Electron by hand, add it yourself. |
-
----
-
-## Uninstall
-
-```sh
-fileflip remove          # removes shortcut, menu entries, startup item
-npm uninstall -g fileflip
-```
-
----
-
-## Development
+You'll need Git and [Node.js 22.12 or newer](https://nodejs.org/). Use the checkout you want to run. If you're testing a pull request, switch to its branch before running `npm ci`.
 
 ```sh
 git clone https://github.com/theaayushdev/fileflip.git
 cd fileflip
-npm install
-npm start -- docs/samples/id-card.pdf     # run the popup from source
+npm ci
+npm link
+fileflip setup
 ```
 
-Project layout, test commands and how the screenshots and video are made: **[docs/development.md](docs/development.md)**.
+Run setup as your regular desktop user. Keep the checkout in place because `npm link` points to it. To try a conversion without changing your desktop settings, stop after `npm ci` and run this from the project folder.
 
----
+```sh
+node bin/fileflip.js convert img --max 300 docs/samples/id-card.pdf
+```
 
-## Licence
+| Platform | What setup does | How to open Fileflip |
+| --- | --- | --- |
+| **Linux · GNOME Files** | Installs a Nautilus script, shortcut and app entry. It may restart Files, so finish any active file operations first. | Select files in a Files window, then use the shortcut or right-click → **Scripts** → **Convert with fileflip**. |
+| **Windows · Explorer** | Adds a right-click action and starts the tray app at sign-in. Desktop integration is still experimental. | Use the shortcut in Explorer or right-click → **Show more options** → **Convert with fileflip**. |
 
-[AGPL-3.0-or-later](LICENSE). fileflip uses [MuPDF](https://mupdf.com), which is AGPL. You may use, change and share fileflip freely. If you distribute a modified version, or run one as a service, you must publish its source under the same licence.
+**Linux sandbox:** The popup requires a working Chromium sandbox. On systems that block the npm-installed helper, see the [Debian package build instructions](docs/release.md#linux-x86-64). Command-line conversion works independently of the popup.
+
+**Office support:** Install [LibreOffice](https://www.libreoffice.org/download/download-libreoffice/) for Office documents and editable PDF-to-Word conversion. Image conversions and PDF merging work without it.
+
+## Choose an output
+
+| I want to… | Select | Choose | Result |
+| --- | --- | --- | --- |
+| Meet an upload limit | A scan or photos | **IMG** + a size limit | One JPG within the limit, or an error if it cannot fit |
+| Export a PNG | One or more supported files | **IMG** + **Off** | One PNG without the JPEG size limit |
+| Merge documents | Several PDFs, photos or Office files | **PDF** | One PDF in the order shown |
+| Shrink a PDF | One PDF | **PDF** | A separate copy only if it gets smaller |
+| Put photos in Word | One or more images | **DOCX** | One image per page |
+| Edit PDF text in Word | One PDF | **DOCX** | LibreOffice attempts editable conversion. Without it, each page becomes an image. |
+
+**Image layout.** Two pages sit side by side. Three or more fill a two-column grid in reading order. Click **Max size** or press **Ctrl+K** to type a custom limit in KB. Fileflip remembers your choice and uses 1,000 bytes per KB for upload limits.
+
+**File order and naming.** Drag a row to move it, use **Reverse** to flip the list, or click **×** on a row to remove it. Every batch produces one file beside the first input. Multiple inputs add `-combined` to its name. If a file already exists, Fileflip adds a number such as `scan (1).jpg`.
+
+**PDF compression.** Fileflip removes duplicate data and compresses streams while preserving searchable text. Already-compressed scans may shrink very little. Image size limits apply only to **IMG**. Keep signed originals because rewriting a PDF can invalidate signatures.
+
+<details>
+<summary><strong>Supported inputs and limits</strong></summary>
+
+- **Documents** — PDF, DOC, DOCX, ODT, RTF and TXT.
+- **Slides and spreadsheets** — PPT, PPTX, ODP, XLS, XLSX and ODS.
+- **Images** — JPG, PNG, WebP, GIF, TIFF, AVIF, HEIC, HEIF and BMP. Decoding depends on the codecs in your build.
+- **Limits** — Up to 100 regular files totaling 128 MiB per job. Further limits apply to archives, page counts and rendered pixels. Jobs time out after three minutes. Symbolic links are skipped.
+- **Scans** — Fileflip does not perform OCR. A photo of text stays an image.
+
+</details>
+
+## Shortcuts
+
+| Key | Action |
+| --- | --- |
+| <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd> | Open the selected files after setup |
+| <kbd>Ctrl</kbd> + <kbd>V</kbd> | Paste copied files or a screenshot into the popup |
+| <kbd>Ctrl</kbd> + <kbd>K</kbd> | Enter an image limit, then press Enter to save or Esc to discard |
+| <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> | Convert to PDF / DOCX / IMG. P / D / I also work. |
+| <kbd>↑</kbd> / <kbd>↓</kbd> and <kbd>Enter</kbd> | Select an available conversion and run it |
+| <kbd>Ctrl</kbd> + <kbd>C</kbd> | Copy the result as a file. On Linux, keep the popup open until you paste. |
+| <kbd>←</kbd> or <kbd>Backspace</kbd> | Return to the original selection |
+| <kbd>Esc</kbd> | Cancel a running job or close an idle popup |
+
+If a pasted screenshot comes first, the result goes to **Downloads**. Use **−** to minimize the popup and keep your selection.
+
+| Arrange the inputs | Use the result |
+| :---: | :---: |
+| <img src="docs/media/light-multi.png" width="400" alt="Two selected files in the light popup with the Reverse action" /> | <img src="docs/media/dark-saved.png" width="400" alt="Converted JPG on the dark result card with Phone and Folder actions" /> |
+
+## Send to a phone
+
+Click **Phone** on the front of the card to share the originals, or on the result card to share the conversion. Keep both devices on the same trusted private network.
+
+> [!IMPORTANT]
+> Fileflip creates a temporary HTTPS certificate. Hover over the QR code to see its SHA-256 fingerprint. Compare it with the certificate details on your phone before downloading. If the fingerprints differ or you cannot verify them, cancel the transfer.
+
+Keep the QR code private. Each file link works once and expires within ten minutes. Dismiss the QR, go back, minimize or close the popup to stop sharing. If a preview or failed download used the link, generate a new one.
+
+Read [how Fileflip handles files, clipboard data and temporary storage](PRIVACY.md).
+
+## Command line
+
+Use `fileflip convert` in scripts or without a desktop. Paths containing spaces need quotes.
+
+```sh
+fileflip convert img --max 250 "ID scan.pdf"
+fileflip convert img scan.pdf
+fileflip convert pdf front.jpg back.jpg
+fileflip convert pdf report.pdf
+fileflip convert docx letter.pdf
+fileflip convert pdf "Application form.docx"
+```
+
+Omit `--max` for PNG output. The CLI uses the order of the arguments. Run `fileflip --help` for all commands, or `fileflip front.jpg back.jpg` to open the popup with a selection.
+
+## Troubleshooting
+
+<details>
+<summary><strong>The shortcut does nothing</strong></summary>
+
+On GNOME, reopen Files after setup. If needed, finish any active file operations, run `nautilus -q`, then reopen Files. The shortcut works inside a Files window. On Windows, check that the tray app is running and Explorer has focus.
+
+</details>
+
+<details>
+<summary><strong>The image is blurry or the conversion exceeds a limit</strong></summary>
+
+Raise the KB limit or split the selection into smaller batches. For several pages of small print, PDF usually keeps more detail. If a job was interrupted, check the output before using it.
+
+</details>
+
+<details>
+<summary><strong>Upgrade or remove the integration</strong></summary>
+
+After updating a linked checkout, run `npm ci` and `fileflip setup` again. Older Linux shortcuts may have logged file paths in `~/.cache/fileflip.log`. Setup replaces the shortcut and leaves existing logs untouched.
+
+To uninstall a linked checkout, run `fileflip remove` first, then `npm unlink -g fileflip`. On Windows, quit the tray app too. For packaged builds, use the system's package manager or uninstaller.
+
+</details>
+
+## Development
+
+```sh
+npm test
+npm audit --omit=dev
+npm start -- docs/samples/id-card.pdf
+```
+
+[Development guide](docs/development.md) · [How it works](docs/how-it-works.md) · [Builds and signature verification](docs/release.md) · [Report a security issue](SECURITY.md)
+
+Licensed under [AGPL-3.0-or-later](LICENSE).
