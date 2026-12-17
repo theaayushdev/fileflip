@@ -12,8 +12,8 @@ Fileflip processes conversions on your computer. It has no account, analytics se
 
 ## Phone sharing
 
-Only **Phone** starts a local HTTPS service. Anyone on the permitted network with the QR link can request the selected documents. Keep the QR private. A private network address does not establish that the Wi-Fi is trusted.
+Only **Phone** starts a local HTTP service. Anyone on the permitted network with the QR link can request the selected documents. Keep the QR private. A private network address does not establish that the Wi-Fi is trusted.
 
-The certificate is generated for the session. On the computer, hover over the QR code for its SHA-256 fingerprint. Compare it with the fingerprint in the phone's certificate details before trusting the connection. If the phone cannot show the certificate, the fingerprints differ, or the network is untrusted, cancel the transfer. Never install a root certificate for Fileflip.
+The transfer is not encrypted. Others on the same Wi-Fi who can watch its traffic could see the file. Do not use Phone on public or shared networks.
 
-Each download link is spent when a request starts, including a preview request. Generate a new QR code if a download fails. Dismiss the QR, go back, minimize, or close to stop sharing. Links expire after ten minutes at most. Copies already downloaded and browser history remain on the receiving device.
+Links can be opened again until sharing stops, so a failed or previewed download can be retried. Sharing stops two minutes after every file has been downloaded once, after ten minutes at most, or when you dismiss the QR, go back, minimize, or close. Copies already downloaded and browser history remain on the receiving device.

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import https from "node:https";
+import http from "node:http";
 import { test } from "node:test";
 import { localNetwork, privateAddress, startShare } from "../src/share.js";
 import { validateInputs } from "../src/validate.js";
@@ -23,21 +23,19 @@ test("only private IPv4 interfaces are eligible", () => {
   assert.equal(localNetwork({ wlan0: [{address:"192.168.1.3",cidr:"192.168.1.3/24"}] }).address, "192.168.1.3");
 });
 
-async function share(t, names) {
+async function share(t, names, options = {}) {
   const dir = temporary(t);
   const files = names.map(n => path.join(dir, n));
   for (const f of files) fs.writeFileSync(f, "example");
   const controller = new AbortController();
   t.after(() => controller.abort());
   const network = { address: "127.0.0.1", cidr: "127.0.0.1/8" };
-  const {url, fingerprint} = await startShare(files, { network, signal: controller.signal });
-  assert.match(url, /^https:\/\/127\.0\.0\.1:/);
+  const {url} = await startShare(files, { ...options, network, signal: controller.signal });
+  assert.match(url, /^http:\/\/127\.0\.0\.1:/);
   assert.equal(url.includes(names[0]), false);
   function download(target = url) {
     return new Promise((resolve, reject) => {
-      // Test-only loopback certificate. Match its SHA-256 fingerprint before accepting data.
-      const req = https.get(target, { rejectUnauthorized: false, agent: false }, res => {
-        assert.equal(res.socket.getPeerCertificate().fingerprint256, fingerprint);
+      const req = http.get(target, { agent: false }, res => {
         let body = "";
         res.on("data", chunk => body += chunk);
         res.on("end", () => resolve({status: res.statusCode, body}));
@@ -49,18 +47,22 @@ async function share(t, names) {
   return { url, controller, download };
 }
 
-test("HTTPS download works once and rejects other routes", async t => {
-  const {url, download} = await share(t, ["test.txt"]);
+test("download can be retried and other routes are rejected", async t => {
+  const sent = [];
+  const {url, download} = await share(t, ["test.txt"], { onSent: n => sent.push(n) });
   assert.equal((await download(url + "wrong")).status, 404);
   assert.deepEqual(await download(), {status:200, body:"example"});
-  await assert.rejects(download());
+  assert.deepEqual(await download(), {status:200, body:"example"});
+  assert.deepEqual(sent, [0]);
 });
 
-test("each batch entry is single-use and dismissing the QR revokes pending downloads", async t => {
-  const {url, controller, download} = await share(t, ["first.txt","second.txt"]);
+test("batch counts each file once and dismissing the QR revokes downloads", async t => {
+  const sent = [];
+  const {url, controller, download} = await share(t, ["first.txt","second.txt"], { onSent: n => sent.push(n) });
   assert.match((await download()).body, /first.txt/);
   assert.equal((await download(url + "0")).status, 200);
-  assert.equal((await download(url + "0")).status, 404);
+  assert.equal((await download(url + "0")).status, 200);
+  assert.deepEqual(sent, [1]);
   controller.abort();
   await assert.rejects(download(url + "1"));
 });

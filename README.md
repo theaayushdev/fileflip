@@ -112,10 +112,10 @@ If a pasted screenshot comes first, the result goes to **Downloads**. Use **−*
 
 Click **Phone** on the front of the card to share the originals, or on the result card to share the conversion. Keep both devices on the same trusted private network.
 
-> [!IMPORTANT]
-> Fileflip creates a temporary HTTPS certificate. Hover over the QR code to see its SHA-256 fingerprint. Compare it with the certificate details on your phone before downloading. If the fingerprints differ or you cannot verify them, cancel the transfer.
+Scan the QR code and the download starts. The link is random, only answers devices on your local network, and stops after ten minutes, or two minutes after everything has arrived. If a download drops, scan or tap the link again. Dismiss the QR, go back, minimize or close the popup to stop sharing.
 
-Keep the QR code private. Each file link works once and expires within ten minutes. Dismiss the QR, go back, minimize or close the popup to stop sharing. If a preview or failed download used the link, generate a new one.
+> [!IMPORTANT]
+> The transfer is plain HTTP, so it is not encrypted on the Wi-Fi. Use it on your own home or hotspot network, not on public Wi-Fi.
 
 Read [how Fileflip handles files, clipboard data and temporary storage](PRIVACY.md).
 

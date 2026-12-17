@@ -261,14 +261,14 @@ handle("share", async list => {
   const controller = new AbortController();
   sharing = controller;
   try {
-    const { qr, fingerprint } = await startShare(list, {
+    const { qr } = await startShare(list, {
       signal: controller.signal,
       onSent: remaining => {
         if (!controller.signal.aborted) win?.webContents.send("share-sent", remaining);
       },
       onExpiry: () => win?.webContents.send("share-expired"),
     });
-    return { ok: true, qr, fingerprint };
+    return { ok: true, qr };
   } catch {
     return { ok: false, error: "Sharing unavailable." };
   }

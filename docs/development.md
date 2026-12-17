@@ -59,7 +59,7 @@ src/worker.js              runs one conversion in plain Node
 src/validate.js            input signatures, Office archive and size checks
 src/scratch.js             private working directories and crash cleanup
 src/clipboard.js           clipboard files and screenshots
-src/share.js               local HTTPS transfers and single-use links
+src/share.js               local HTTP transfers with short-lived random links
 src/release.js             detached signature verification
 src/converter.js           conversion engine
 src/kinds.js               file-type detection
