@@ -34,7 +34,7 @@ function save(files, ext, bytes, outputDir) {
   for (;;) {
     const out = outputPath(files, ext, outputDir);
     try {
-      fs.writeFileSync(out, bytes, { flag: "wx", mode: 0o600 });
+      fs.writeFileSync(out, bytes, { flag: "wx" }); // normal permissions, like any saved file
       return out;
     } catch (error) {
       if (error.code !== "EEXIST") throw error;

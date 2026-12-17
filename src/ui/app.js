@@ -369,12 +369,11 @@ async function togglePhone() {
   $("phone").disabled = false;
   if (result !== sharing) return;
   if (!s.ok) { $("out-meta").textContent = s.error; return; }
-  $("qr-img").title = "Verify SHA-256 on your phone: " + s.fingerprint;
   $("qr-img").src = s.qr;
   $("qr").hidden = false;
   $("result").hidden = true;
   $("phone").classList.add("on");
-  $("out-meta").textContent = "Verify TLS · hover QR";
+  $("out-meta").textContent = "Scan with your phone";
 }
 
 // ---------- events ----------

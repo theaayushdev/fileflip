@@ -129,7 +129,7 @@ When a conversion succeeds the card turns over (a CSS 3D flip: two faces with `b
 
 - **Preview:** the worker adds a small JPEG `thumb` (data URL) to its answer: the image itself, or the first page of a PDF rendered with mupdf. DOCX has no preview; the back shows a page icon.
 - **Drag out:** dragging the preview sends `drag-out` to main, which calls `webContents.startDrag({file, icon})`. `startDrag` returns when the drag is over.
-- **Phone:** uses one-time HTTPS downloads with a temporary certificate on the local private subnet. See [Privacy](../PRIVACY.md).
+- **Phone:** serves short-lived random HTTP links on the local private subnet. See [Privacy](../PRIVACY.md).
 
 ### Smart hints
 
