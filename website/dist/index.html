@@ -9,11 +9,11 @@
 <link rel="icon" href="mark.svg">
 <link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="lunar.webp" as="image">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <meta property="og:title" content="Fileflip — Your files. One shortcut.">
 <meta property="og:description" content="Convert, merge and compress files locally on Linux and Windows.">
 <meta property="og:image" content="https://fileflip.ceruleanchaff32.chatgpt.site/lunar.webp">
-<script src="app.js?v=4" defer></script>
+<script src="app.js?v=5" defer></script>
 </head>
 <body>
 <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -57,7 +57,7 @@
 <h2>How it works</h2>
 <div class="steps">
 <button aria-pressed="true"><b>Select your files</b><span>In Files or Explorer, select one or more files and press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd>.</span></button>
-<button aria-pressed="false"><b>Choose a format</b><span>Pick PDF, DOCX, or IMG. For a smaller JPG, set a size limit with <kbd>Ctrl</kbd> + <kbd>K</kbd>.</span></button>
+<button aria-pressed="false"><b>Choose a format</b><span>Pick PDF or DOCX, or click IMG and choose .jpg, .jpeg, .png or .webp.</span></button>
 <button aria-pressed="false"><b>Use the result</b><span>Drag the new file into an email or copy it with <kbd>Ctrl</kbd> + <kbd>C</kbd>. It’s saved beside the original.</span></button>
 </div>
 </div>
@@ -89,7 +89,7 @@
 <div class="benefits">
 <article><svg><use href="#lock"/></svg><h3>Works offline</h3><p>Convert directly on your computer, even without a connection. No sign-in or uploads required.</p></article>
 <article><svg><use href="#paper"/></svg><h3>Protects originals</h3><p>Each conversion creates a separate copy. If the name is taken, Fileflip adds a number and keeps the existing file.</p></article>
-<article><svg><use href="#sliders"/></svg><h3>Fits upload limits</h3><p>Choose a JPG limit in KB. Fileflip checks the resulting file and tells you if it can’t fit. Switch the limit off for PNG.</p></article>
+<article><svg><use href="#sliders"/></svg><h3>Fits upload limits</h3><p>Set a limit in KB with Ctrl+K before choosing IMG. Fileflip keeps your chosen format and tells you if the image can’t fit.</p></article>
 </div>
 
 </div>
@@ -101,7 +101,7 @@
 <div class="sample-list">
 <button data-sample="0"><kbd>1</kbd> Compress PDF</button>
 <button data-sample="1"><kbd>2</kbd> Convert to Word</button>
-<button data-sample="2"><kbd>3</kbd> Export as JPG</button>
+<button data-sample="2"><kbd>3</kbd> Choose image format</button>
 </div>
 <a href="sample/original.pdf" download="Field Notes.pdf"><svg><use href="#get"/></svg>Original PDF · 119 KB</a>
 </div>
@@ -121,7 +121,7 @@
 <div>
 <details><summary>Is Fileflip free?</summary><p>Yes. Fileflip is free software under the <a href="license.txt">AGPL-3.0</a> license. The download includes the source code. No subscription or usage meter.</p></details>
 <details><summary>Which systems can I use?</summary><p>Fileflip supports Linux with GNOME Files. Windows Explorer integration is experimental. The source package needs Node.js 22.12 or newer. Linux also requires a working Chromium sandbox. <button data-open="download">See setup instructions</button>.</p></details>
-<details><summary>What files can I convert?</summary><p>Start with PDFs, photos, Word documents, presentations, or spreadsheets. Export one PDF, Word document, or combined image per batch. Choose PDF for a single PDF to compress it. Fileflip only saves a smaller copy if it can reduce the size.</p><p>Install <a href="https://www.libreoffice.org/download/download-libreoffice/">LibreOffice</a> for Office inputs and editable PDF-to-Word conversion. Without it, PDF pages become images in Word. There’s no OCR for scanned text.</p></details>
+<details><summary>What files can I convert?</summary><p>Start with PDFs, photos, Word documents, presentations, or spreadsheets. Export one PDF, Word document, or combined image per batch. Click IMG to choose an extension. Both .jpg and .jpeg use JPEG encoding. Choose PDF for a single PDF to compress it. Fileflip only saves a smaller copy if it can reduce the size.</p><p>Install <a href="https://www.libreoffice.org/download/download-libreoffice/">LibreOffice</a> for Office inputs and editable PDF-to-Word conversion. Without it, PDF pages become images in Word. There’s no OCR for scanned text.</p></details>
 <details><summary>Can I paste a screenshot?</summary><p>Yes. Focus the popup and press <kbd>Ctrl</kbd> + <kbd>V</kbd>. If a screenshot comes first, the output goes to Downloads. The temporary screenshot is removed when the popup closes normally.</p></details>
 <details><summary>Does anything leave my computer?</summary><p>Conversions happen locally. You can choose to share a file with your phone over a trusted local network. Clipboard managers or cloud-synced folders may make their own copies. <a href="privacy.txt">Read the privacy policy</a>.</p></details>
 <details id="sharing-guide"><summary>How do I send a file to my phone?</summary><p>Choose <strong>Phone</strong> in the app. On a trusted private network, scan the QR code and compare the certificate fingerprint on your phone with the one shown when you hover over the QR. Cancel if you can’t verify it. Each file link works once and expires within ten minutes.</p></details>
@@ -137,13 +137,13 @@
 <div class="legal"><a href="privacy.txt">Privacy</a><a href="license.txt">License</a><a href="https://github.com/theaayushdev/fileflip" target="_blank" rel="noopener">GitHub</a></div>
 </div></div>
 </footer>
-<dialog id="movie" aria-label="Fileflip demo"><button class="x" aria-label="Close video">×</button><video src="demo.mp4" controls playsinline preload="none" aria-label="Converting a PDF to an image and combining two pictures in Fileflip"></video></dialog>
+<dialog id="movie" aria-label="Fileflip demo"><button class="x" aria-label="Close video">×</button><video src="demo.mp4?v=5" controls playsinline preload="none" aria-label="Choosing .jpg from the IMG menu and combining two pictures in Fileflip"></video></dialog>
 <dialog id="download" aria-labelledby="dl-title">
 <button class="x" aria-label="Close">×</button>
 <img src="mark.svg" alt="" width="56" height="56">
 <h2 id="dl-title">Download Fileflip</h2>
 <p>v0.1.0 · Linux and Windows (experimental)</p>
-<a download href="fileflip-0.1.0.zip" class="primary"><svg><use href="#get"/></svg>Download ZIP · 1.2 MB</a>
+<a download href="fileflip-0.1.0.zip?v=932861a" class="primary"><svg><use href="#get"/></svg>Download ZIP · 1.2 MB</a>
 <h3>Install from source</h3>
 <div class="platforms" aria-label="Operating system"><button aria-pressed="true">Linux</button><button aria-pressed="false">Windows</button></div>
 <p>Install <a href="https://nodejs.org/en/download">Node.js 22.12+</a>. Extract the ZIP, open a terminal in the <strong>fileflip</strong> folder and run these commands.</p>
@@ -151,7 +151,7 @@
 npm link
 fileflip setup</pre><button id="copybtn" aria-label="Copy install commands"><svg><use href="#copy"/></svg></button></div>
 <p class="fine"><span id="osnote"></span><br> <a href="release.txt">Package build guide</a> · <a href="https://github.com/theaayushdev/fileflip/releases" target="_blank" rel="noopener">GitHub releases</a></p>
-<details><summary>SHA-256 checksum</summary><code id="hash">c9ac66072d91f110f7ce1de068766c3bbad96aee2b51c757fb079f8438a757e7</code></details>
+<details><summary>SHA-256 checksum</summary><code id="hash">85042ab9415ee6c3d9ac7e93c4549dbab4c947d8208321c249246aded6e5953e</code></details>
 </dialog>
 <dialog id="share" aria-label="Phone sharing"><button class="x" aria-label="Close">×</button><h2>Phone sharing</h2><p>This is an interactive sample. In the desktop app, choose Phone to share a file over a trusted local network using a temporary HTTPS link.</p><a class="textlink" href="#sharing-guide">Read the phone sharing guide</a></dialog>
 <dialog id="folderbox" aria-label="Sample files"><button class="x" aria-label="Close">×</button><h2>Sample files</h2><p>Download the original document or a real Fileflip conversion.</p><div id="examples"></div></dialog>

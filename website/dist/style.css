@@ -243,3 +243,10 @@ dialog .primary{font-size:.86rem}
 .closing .primary{height:48px;font-size:.95rem;padding-inline:18px;margin-top:20px}
 .credits{align-self:flex-end}
 }
+
+/* Leave room for the extension choices beside IMG at both demo sizes. */
+.model.picking{transform:translate(-50%,-50%) scale(var(--scale,1)) translateX(-44px)}
+.walk-model.picking{transform:translate(-50%,-50%) scale(var(--size,1)) translateX(-44px)}
+.image-options{position:absolute;left:404px;top:222px;z-index:4;width:88px;padding:5px;background:white;border:1px solid #d9dfe3;border-radius:14px;box-shadow:0 5px 16px #20395022}
+.image-options button{display:block;width:100%;padding:9px 11px;text-align:left;font-size:15px;font-weight:600;border-radius:9px;color:#13171a}
+.image-options button:hover,.image-options button:focus-visible{color:white;background:#17191b}
