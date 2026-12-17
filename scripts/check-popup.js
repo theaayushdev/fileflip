@@ -41,7 +41,9 @@ export default async function popup({ app, win }) {
     assert.deepEqual(await js("api.fileSizes([location.href])"), []);
     await js('document.getElementById("reverse").click()');
     await until('files[0].endsWith("id-front.png")');
-    await js('void run("img")');
+    await js('bandEl.img.click()');
+    assert.equal(await js('!formats.hidden && !busy'), true);
+    await js('choices[0].click()');
     assert.equal(await js('api.convert("img",files,{maxKB:300}).then(r => r.ok)'), false);
     await js('api.cancel()');
     await until('!busy');

@@ -213,7 +213,7 @@ function render() {
   const allImages = files.length > 0 && files.every((f) => kindOf(f) === "image");
   setBand("pdf", !files.length, onlyPdf ? "Compress PDF" : one ? "Save as PDF" : files.length ? "Merge into one" : "");
   setBand("docx", !files.length || onlyDocx, onlyDocx ? "Already a DOCX" : one && !allImages ? "Editable Word" : files.length ? "One page each" : "");
-  setBand("img", !files.length, one && !onlyPdf ? "As an image" : files.length ? "Pages side by side" : "");
+  setBand("img", !files.length, files.length ? "Choose format ›" : "");
 
   updateSize();
   $("front-phone").disabled = $("front-folder").disabled = !files.length;
@@ -237,6 +237,7 @@ function status(text, tone = "") {
 }
 
 function showFiles(list) {
+  hideFormats();
   moving = null;
   files = list;
   flipBack();
@@ -253,9 +254,29 @@ async function setFiles(list) {
 
 // ---------- convert ----------
 
-async function run(target) {
+const formats = $("formats");
+const choices = [...formats.querySelectorAll("button")];
+bandEl.img.setAttribute("aria-controls", "formats");
+function hideFormats() {
+  formats.hidden = true;
+  bandEl.img.setAttribute("aria-expanded", "false");
+}
+for (const button of choices) button.onclick = () => run("img", button.dataset.format);
+document.addEventListener("pointerdown", e => {
+  if (!formats.contains(e.target) && !bandEl.img.contains(e.target)) hideFormats();
+});
+
+async function run(target, format) {
   const el = bandEl[target];
   if (busy || el.classList.contains("off")) return;
+  if (target === "img" && !format) {
+    if (!formats.hidden) return hideFormats();
+    formats.hidden = false;
+    bandEl.img.setAttribute("aria-expanded", "true");
+    formats.querySelector(maxKB ? '[data-format="jpg"]' : '[data-format="png"]').focus();
+    return;
+  }
+  hideFormats();
   if (result) flipBack();
   busy = true;
   Object.values(bandEl).forEach((b) => b.classList.remove("working", "done"));
@@ -267,7 +288,7 @@ async function run(target) {
   const selection = files;
   let res;
   try {
-    res = await api.convert(target, selection, { maxKB: target === "img" ? maxKB : 0 });
+    res = await api.convert(target, selection, { maxKB: target === "img" ? maxKB : 0, format });
   } catch {
     res = { ok: false, error: "Conversion failed. Please try again." };
   } finally {
@@ -456,6 +477,26 @@ api.onShareExpired(() => finishShare("Sharing stopped."));
 
 
 document.addEventListener("keydown", (e) => {
+  if (!formats.hidden) {
+    if (e.key === "Enter" && choices.includes(e.target)) {
+      e.preventDefault();
+      e.target.click();
+      return;
+    }
+    if (["Escape", "ArrowLeft", "Backspace"].includes(e.key)) {
+      e.preventDefault();
+      hideFormats();
+      setFocus("img");
+      return;
+    }
+    if (["ArrowUp", "ArrowDown"].includes(e.key)) {
+      e.preventDefault();
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      choices[(choices.indexOf(document.activeElement) + step + choices.length) % choices.length].focus();
+      return;
+    }
+    if (e.key === "Tab" || e.ctrlKey || e.metaKey) hideFormats();
+  }
   if (e.altKey) return;
   if (e.ctrlKey || e.metaKey) {
     const action = { v: paste, c: copy, k: custom.onclick }[e.key.toLowerCase()];

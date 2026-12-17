@@ -73,6 +73,13 @@
     <!-- the three bands are built in app.js (their outline is computed) -->
     <div class="bands" id="bands"></div>
 
+    <div id="formats" role="group" aria-label="Save image as" hidden>
+      <button data-format="jpg">.jpg</button>
+      <button data-format="jpeg">.jpeg</button>
+      <button data-format="png">.png</button>
+      <button data-format="webp">.webp</button>
+    </div>
+
     <div class="sizes" id="sizes" role="radiogroup" aria-label="Maximum image size">
       <button class="sizes-label" id="custom-size" title="Enter a custom image limit in KB (Ctrl+K)">Max size</button>
       <input id="limit" type="text" inputmode="numeric" maxlength="6" aria-label="Custom image limit in KB" hidden />

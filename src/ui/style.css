@@ -183,3 +183,17 @@ button:focus-visible { outline: 1.5px solid var(--text); outline-offset: 2px; }
   width: 55px; padding: 2px; border-radius: 6px; border: 1px solid var(--line);
   color: var(--text); background: var(--surface); font: 10.5px var(--font); text-align: center;
 }
+
+#formats {
+  position: absolute; left: 414px; top: 266px; z-index: 5;
+  width: 82px; padding: 5px; border-radius: 13px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line), 0 8px 20px -6px var(--shadow);
+}
+#formats button {
+  display: block; width: 100%; padding: 7px 12px;
+  border-radius: 8px; text-align: left; font-weight: 600;
+}
+#formats button:hover, #formats button:focus-visible {
+  background: var(--text); color: var(--surface); outline: none;
+}

@@ -59,8 +59,10 @@ export default async function record({ app, win, showPopup }) {
     await setFiles([]); await save(`${theme}-empty.png`);
     await setFiles(["id-card.pdf"]); await save(`${theme}-single.png`);
     await setFiles(["id-front.png", "id-back.jpg"]); await save(`${theme}-multi.png`);
-    await hover(await center('[data-target="img"] .label')); await save(`${theme}-hover.png`);
-    await click(await center('[data-target="img"] .label')); await waitForResult();
+    await hover(await center('[data-target="img"] .label'));
+    await click(await center('[data-target="img"] .label'));
+    await wait(180); await save(`${theme}-hover.png`);
+    await click(await center('[data-format="jpg"]')); await waitForResult();
     await hover(PARK); await wait(1400); await save(`${theme}-saved.png`); // after the card has flipped
     cleanOutputs();
   }
@@ -88,8 +90,11 @@ export default async function record({ app, win, showPopup }) {
   const img = await center('[data-target="img"] .label');
   await hover(img); await key(1, img, 500, { moveFrom: chip });
   await click(img); await wait(60); await key(1, img, 500, { press: true });
+  const jpg = await center('[data-format="jpg"]');
+  await hover(jpg); await key(1, jpg, 1200, { moveFrom: img });
+  await click(jpg);
   await waitForResult(); await wait(1300); // the card flips to the result
-  await key(1, img, 2000);
+  await key(1, jpg, 2000);
   const saved = fs.readdirSync(WORK).find((f) => /^id-card\.jpg$/.test(f));
   frames.push({ result: saved && path.join(WORK, saved), scene: 2, ms: 3200 });
 

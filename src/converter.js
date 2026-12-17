@@ -7,7 +7,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
 import sharp from "sharp";
-import { kindOf } from "./kinds.js";
+import { IMAGE_FORMATS, kindOf } from "./kinds.js";
 
 const run = promisify(execFile);
 
@@ -154,32 +154,36 @@ async function combine(pages) {
   return sharp({ create: { width, height, channels: 3, background: "#ffffff" } }).composite(composites).png().toBuffer();
 }
 
-/** Compress to JPEG under maxKB: lower quality first, then shrink dimensions. */
-async function fitUnder(png, maxKB) {
-  const limit = maxKB * 1000; // upload forms may use decimal KB
+// Keep the chosen encoding even when meeting a size limit requires resizing.
+async function encodeImage(png, format, maxKB) {
+  if (format === "png" && (!maxKB || png.length <= maxKB * 1000)) return png;
+  const qualities = format === "png" ? [null] : [90, 80, 70, 60, 50];
   let width = (await sharp(png).metadata()).width;
   for (let attempt = 0; attempt < 12; attempt++) {
-    for (const quality of [90, 80, 70, 60, 50]) {
-      const out = await sharp(png).resize({ width }).jpeg({ quality, mozjpeg: true }).toBuffer();
-      if (out.length <= limit) return out;
+    for (const quality of qualities) {
+      const image = sharp(png).resize({ width });
+      if (format === "png") image.png({ compressionLevel: 9 });
+      else if (format === "webp") image.webp({ quality });
+      else image.jpeg({ quality, mozjpeg: true });
+      const out = await image.toBuffer();
+      if (!maxKB || out.length <= maxKB * 1000) return out;
     }
     if (width === 1) break;
-    width = Math.max(1, Math.round(width * 0.8));
+    width = Math.max(1, Math.floor(width * 0.8));
   }
   throw new Error(`Could not get the image under ${maxKB} KB.`);
 }
 
 // ---------- public conversions ----------
 
-export async function toImage(files, { maxKB = 0, outputDir } = {}) {
+export async function toImage(files, { maxKB = 0, format = maxKB ? "jpg" : "png", outputDir } = {}) {
+  if (!IMAGE_FORMATS.includes(format)) throw new Error("Unsupported image format.");
   if (!Number.isSafeInteger(maxKB) || maxKB < 0) throw new Error("Enter a whole number of KB.");
   const budget = { remaining: 80000000 };
   const pages = [];
   for (const f of files) pages.push(...(await toPageImages(f, budget)));
   const png = await combine(pages);
-  return maxKB > 0
-    ? save(files, ".jpg", await fitUnder(png, maxKB), outputDir)
-    : save(files, ".png", png, outputDir);
+  return save(files, "." + format, await encodeImage(png, format, maxKB), outputDir);
 }
 
 async function compressPdf(files, outputDir) {

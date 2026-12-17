@@ -47,7 +47,7 @@ console.log("screenshots done");
 const { frames } = JSON.parse(fs.readFileSync(path.join(RAW, "manifest.json"), "utf8"));
 const FPS = 24;
 const CAPTIONS = {
-  1: ["Select a PDF in Files, press Ctrl+Alt+C", "set a size limit, click IMG"],
+  1: ["Select a PDF in Files, press Ctrl+Alt+C", "set a size limit, choose IMG → .jpg"],
   2: ["Saved next to the original", "both pages side by side, under 300 KB"],
   3: ["Two photos selected", "PDF merges them into one file"],
 };

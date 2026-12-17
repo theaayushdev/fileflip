@@ -20,7 +20,7 @@ Select files · Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd> · Choose 
 Imagine a form asks for **both sides of an ID in one image under 300 KB**. Your scanner gave you a PDF with a page for each side.
 
 1. After [installation](#install), select the [sample PDF](docs/samples/id-card.pdf) in your file manager.
-2. Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd>, select **300K** and click **IMG**.
+2. Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd>, select **300K**, then choose **IMG** → **.jpg**.
 3. Drag the saved preview into the upload form, or click **Folder** to find `id-card.jpg` beside the PDF.
 
 <p align="center">
@@ -63,12 +63,14 @@ node bin/fileflip.js convert img --max 300 docs/samples/id-card.pdf
 
 | I want to… | Select | Choose | Result |
 | --- | --- | --- | --- |
-| Meet an upload limit | A scan or photos | **IMG** + a size limit | One JPG within the limit, or an error if it cannot fit |
-| Export a PNG | One or more supported files | **IMG** + **Off** | One PNG without the JPEG size limit |
+| Meet an upload limit | A scan or photos | **IMG** + a size limit | One image within the limit, or an error if it cannot fit |
+| Export a PNG | One or more supported files | **Off** → **IMG** → **.png** | One PNG at full rendered resolution |
 | Merge documents | Several PDFs, photos or Office files | **PDF** | One PDF in the order shown |
 | Shrink a PDF | One PDF | **PDF** | A separate copy only if it gets smaller |
 | Put photos in Word | One or more images | **DOCX** | One image per page |
 | Edit PDF text in Word | One PDF | **DOCX** | LibreOffice attempts editable conversion. Without it, each page becomes an image. |
+
+**Image format.** Click **IMG** and choose `.jpg`, `.jpeg`, `.png` or `.webp` beside it. Both JPEG extensions produce JPEG data. Use ↑ and ↓ to select, Enter to save or Esc to go back. A size limit may reduce image dimensions, especially for PNG.
 
 **Image layout.** Two pages sit side by side. Three or more fill a two-column grid in reading order. Click **Max size** or press **Ctrl+K** to type a custom limit in KB. Fileflip remembers your choice and uses 1,000 bytes per KB for upload limits.
 
@@ -94,7 +96,7 @@ node bin/fileflip.js convert img --max 300 docs/samples/id-card.pdf
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd> | Open the selected files after setup |
 | <kbd>Ctrl</kbd> + <kbd>V</kbd> | Paste copied files or a screenshot into the popup |
 | <kbd>Ctrl</kbd> + <kbd>K</kbd> | Enter an image limit, then press Enter to save or Esc to discard |
-| <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> | Convert to PDF / DOCX / IMG. P / D / I also work. |
+| <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> | Convert to PDF or DOCX, or open the image format menu. P / D / I also work. |
 | <kbd>↑</kbd> / <kbd>↓</kbd> and <kbd>Enter</kbd> | Select an available conversion and run it |
 | <kbd>Ctrl</kbd> + <kbd>C</kbd> | Copy the result as a file. On Linux, keep the popup open until you paste. |
 | <kbd>←</kbd> or <kbd>Backspace</kbd> | Return to the original selection |
@@ -102,9 +104,9 @@ node bin/fileflip.js convert img --max 300 docs/samples/id-card.pdf
 
 If a pasted screenshot comes first, the result goes to **Downloads**. Use **−** to minimize the popup and keep your selection.
 
-| Arrange the inputs | Use the result |
+| Choose an image extension | Use the result |
 | :---: | :---: |
-| <img src="docs/media/light-multi.png" width="400" alt="Two selected files in the light popup with the Reverse action" /> | <img src="docs/media/dark-saved.png" width="400" alt="Converted JPG on the dark result card with Phone and Folder actions" /> |
+| <img src="docs/media/light-hover.png" width="400" alt="Image menu beside IMG with .jpg, .jpeg, .png and .webp options" /> | <img src="docs/media/dark-saved.png" width="400" alt="Converted JPG on the dark result card with Phone and Folder actions" /> |
 
 ## Send to a phone
 

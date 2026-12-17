@@ -8,7 +8,7 @@ import { startJob } from "./jobs.js";
 import { sweepScratch } from "./scratch.js";
 import { MAX_FILES } from "./validate.js";
 import { pasteFiles, copyFiles, clearScreenshots, screenshotOutput } from "./clipboard.js";
-import { kindOf } from "./kinds.js";
+import { IMAGE_FORMATS, kindOf } from "./kinds.js";
 import { explorerSelection } from "./windows-selection.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -229,12 +229,13 @@ handle("convert", async (target, list, opts) => {
   if (active) return { ok: false, error: "Already converting." };
   if (!["pdf","img","docx"].includes(target) || !allowed(list, files) ||
       list.length !== files.length || !list.every((f,i) => f === files[i]) ||
+      (opts?.format !== undefined && (target !== "img" || !IMAGE_FORMATS.includes(opts.format))) ||
       !Number.isInteger(opts?.maxKB) || opts.maxKB < 0 || opts.maxKB > 999999) {
     return { ok: false, error: "Check the selected files and size." };
   }
   stopShare();
   const selection = files;
-  active = startJob({ target, files, opts: { maxKB: opts.maxKB, outputDir: screenshotOutput(files[0]) } });
+  active = startJob({ target, files, opts: { maxKB: opts.maxKB, format: opts.format, outputDir: screenshotOutput(files[0]) } });
   try {
     const res = await active.result;
     if (res.ok && files === selection) output = res.out;

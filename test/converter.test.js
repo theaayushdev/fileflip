@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { PDFDocument } from "pdf-lib";
 import * as mupdf from "mupdf";
+import sharp from "sharp";
 import { convert } from "../src/converter.js";
 
 function fixture(t, name) {
@@ -62,4 +63,17 @@ test("image to DOCX creates a Word archive", async t => {
   const file = fixture(t, "id-front.png");
   const out = await convert("docx", [file]);
   assert.equal(fs.readFileSync(out).subarray(0, 2).toString(), "PK");
+});
+
+test("image exports match the selected extension and encoding with or without a limit", async t => {
+  const file = fixture(t, "id-front.png");
+  for (const format of ["jpg", "jpeg", "png", "webp"]) {
+    for (const maxKB of [0, 47]) {
+      const out = await convert("img", [file], { format, maxKB });
+      assert.equal(path.extname(out), "." + format);
+      assert.equal((await sharp(out).metadata()).format, format === "jpg" ? "jpeg" : format);
+      if (maxKB) assert.ok(fs.statSync(out).size <= maxKB * 1000);
+    }
+  }
+  await assert.rejects(convert("img", [file], { format: "../png" }), /Unsupported image format/);
 });
