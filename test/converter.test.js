@@ -71,7 +71,7 @@ test("image exports match the selected extension and encoding with or without a 
     for (const maxKB of [0, 47]) {
       const out = await convert("img", [file], { format, maxKB });
       assert.equal(path.extname(out), "." + format);
-      assert.equal((await sharp(out).metadata()).format, format === "jpg" ? "jpeg" : format);
+      assert.equal((await sharp(fs.readFileSync(out)).metadata()).format, format === "jpg" ? "jpeg" : format);
       if (maxKB) assert.ok(fs.statSync(out).size <= maxKB * 1000);
     }
   }
