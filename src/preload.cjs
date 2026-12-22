@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld("fileflip", {
   platform: process.platform,
   pasteFiles: () => invokeOnce("paste-files"),
   copyFiles: (files) => invokeOnce("copy-files", files),
+  browseFiles: () => ipcRenderer.invoke("browse-files"),
   getFiles: () => ipcRenderer.invoke("get-files"),
   setFiles: (list) => ipcRenderer.invoke("set-files", list),
   onFiles: (cb) => ipcRenderer.on("files", (_e, list) => cb(list)),
