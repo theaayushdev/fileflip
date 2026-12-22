@@ -120,7 +120,7 @@
 <div>
 <details><summary>Is Fileflip free?</summary><p>Yes. Fileflip is free software under the <a href="license.txt">AGPL-3.0</a> license. The download includes the source code. No subscription or usage meter.</p></details>
 <details><summary>Which systems can I use?</summary><p>Fileflip supports Linux with GNOME Files. Windows Explorer integration is experimental. The source package needs Node.js 22.12 or newer. Linux also requires a working Chromium sandbox. <button data-open="download">See setup instructions</button>.</p></details>
-<details><summary>What files can I convert?</summary><p>Start with PDFs, photos, Word documents, presentations, or spreadsheets. Export one PDF, Word document, or combined image per batch. Click IMG to choose an extension. Both .jpg and .jpeg use JPEG encoding. Choose PDF for a single PDF to compress it. Fileflip only saves a smaller copy if it can reduce the size.</p><p>Install <a href="https://www.libreoffice.org/download/download-libreoffice/">LibreOffice</a> for Office inputs and editable PDF-to-Word conversion. Without it, PDF pages become images in Word. There’s no OCR for scanned text.</p></details>
+<details><summary>What files can I convert?</summary><p>Start with PDFs, photos (including iPhone HEIC), Word documents, presentations, or spreadsheets. Export one PDF, Word document, or combined image per batch. Click IMG to choose an extension. Both .jpg and .jpeg use JPEG encoding. Choose PDF for a single PDF to compress it. Fileflip only saves a smaller copy if it can reduce the size.</p><p>Install <a href="https://www.libreoffice.org/download/download-libreoffice/">LibreOffice</a> for Office inputs and editable PDF-to-Word conversion. Without it, PDF pages become images in Word. There’s no OCR for scanned text.</p></details>
 <details><summary>Can I paste a screenshot?</summary><p>Yes. Focus the popup and press <kbd>Ctrl</kbd> + <kbd>V</kbd>. If a screenshot comes first, the output goes to Downloads. The temporary screenshot is removed when the popup closes normally.</p></details>
 <details><summary>Does anything leave my computer?</summary><p>Conversions happen locally. You can choose to share a file with your phone over a trusted local network. Clipboard managers or cloud-synced folders may make their own copies. <a href="privacy.txt">Read the privacy policy</a>.</p></details>
 <details id="sharing-guide"><summary>How do I send a file to my phone?</summary><p>Choose <strong>Phone</strong> in the app. On your own Wi-Fi, scan the QR code and the download starts. If it drops, open the link again. Sharing stops after ten minutes. The transfer isn’t encrypted, so avoid public Wi-Fi.</p></details>
@@ -141,8 +141,8 @@
 <button class="x" aria-label="Close">×</button>
 <img src="mark.svg" alt="" width="56" height="56">
 <h2 id="dl-title">Download Fileflip</h2>
-<p>v0.1.0 · Linux and Windows (experimental)</p>
-<a href="https://github.com/theaayushdev/fileflip/releases/download/v0.1.0/fileflip-0.1.0.zip" class="primary"><svg><use href="#get"/></svg>Download ZIP · 1.2 MB</a>
+<p>v0.2.0 · Linux and Windows (experimental)</p>
+<a href="https://github.com/theaayushdev/fileflip/releases/download/v0.2.0/fileflip-0.2.0.zip" class="primary"><svg><use href="#get"/></svg>Download ZIP · 1.2 MB</a>
 <h3>Install from source</h3>
 <div class="platforms" aria-label="Operating system"><button aria-pressed="true">Linux</button><button aria-pressed="false">Windows</button></div>
 <p>Install <a href="https://nodejs.org/en/download">Node.js 22.12+</a>. Extract the ZIP, open a terminal in the <strong>fileflip</strong> folder and run these commands.</p>
@@ -150,7 +150,7 @@
 npm link
 fileflip setup</pre><button id="copybtn" aria-label="Copy install commands"><svg><use href="#copy"/></svg></button></div>
 <p class="fine"><span id="osnote"></span><br> <a href="release.txt">Package build guide</a> · <a href="https://github.com/theaayushdev/fileflip/releases" target="_blank" rel="noopener">GitHub releases</a></p>
-<details><summary>SHA-256 checksum</summary><code id="hash">3ae6ddfdb94c83063b0d31ebc57072833192e40e3a3e3250b5083087f9bde64b</code></details>
+<details><summary>SHA-256 checksum</summary><code id="hash">eb1f210332b7876800132fc69c65be23b3471ab7d91804e9bf6c5151b3924670</code></details>
 </dialog>
 <dialog id="share" aria-label="Phone sharing"><button class="x" aria-label="Close">×</button><h2>Phone sharing</h2><p>This is an interactive sample. In the desktop app, choose Phone to share a file over a trusted local network using a temporary link.</p><a class="textlink" href="#sharing-guide">Read the phone sharing guide</a></dialog>
 <dialog id="folderbox" aria-label="Sample files"><button class="x" aria-label="Close">×</button><h2>Sample files</h2><p>Download the original document or a real Fileflip conversion.</p><div id="examples"></div></dialog>
