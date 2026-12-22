@@ -68,7 +68,7 @@ test("image to DOCX creates a Word archive", async t => {
 test("image exports match the selected extension and encoding with or without a limit", async t => {
   const file = fixture(t, "id-front.png");
   for (const format of ["jpg", "jpeg", "png", "webp"]) {
-    for (const maxKB of [0, 47]) {
+    for (const maxKB of format === "png" ? [0] : [0, 47]) {
       const out = await convert("img", [file], { format, maxKB });
       assert.equal(path.extname(out), "." + format);
       assert.equal((await sharp(fs.readFileSync(out)).metadata()).format, format === "jpg" ? "jpeg" : format);
@@ -76,4 +76,56 @@ test("image exports match the selected extension and encoding with or without a 
     }
   }
   await assert.rejects(convert("img", [file], { format: "../png" }), /Unsupported image format/);
+});
+
+test("unreadable images give a short error without file paths", async t => {
+  const file = fixture(t, "id-front.png");
+  fs.truncateSync(file, 200);
+  for (const target of ["img", "pdf", "docx"]) {
+    await assert.rejects(convert(target, [file]), { message: "Can't read this image. It may be damaged." });
+  }
+});
+
+const pixels = async (file) => { const { width, height } = await sharp(file).metadata(); return [width, height]; };
+
+test("photos keep every pixel in each format", async t => {
+  const file = fixture(t, "id-back.jpg");
+  await sharp({ create: { width: 3000, height: 4000, channels: 3, background: "#38a" } }).jpeg().toFile(file + ".jpg");
+  for (const format of ["jpg", "png", "webp"]) {
+    assert.deepEqual(await pixels(await convert("img", [file + ".jpg"], { format })), [3000, 4000]);
+  }
+});
+
+test("a file already in the chosen format is copied unchanged", async t => {
+  const file = fixture(t, "id-back.jpg");
+  assert.deepEqual(fs.readFileSync(await convert("img", [file], { format: "jpg" })), fs.readFileSync(file));
+});
+
+test("PNG refuses a limit it can only meet by shrinking the picture", async t => {
+  const file = fixture(t, "id-front.png");
+  await assert.rejects(convert("img", [file], { format: "png", maxKB: 5 }), /Full-quality PNG needs/);
+  assert.equal(fs.readdirSync(path.dirname(file)).length, 1);
+});
+
+test("transparent PNG to WebP is lossless and keeps transparency", async t => {
+  const file = fixture(t, "id-front.png");
+  const raw = Buffer.from(Array.from({ length: 64 * 64 * 4 }, (_, i) => i % 4 === 3 ? 128 : (i * 37) % 256));
+  await sharp(raw, { raw: { width: 64, height: 64, channels: 4 } }).png().toFile(file + ".png");
+  const out = await convert("img", [file + ".png"], { format: "webp" });
+  assert.deepEqual(await sharp(out).raw().toBuffer(), raw);
+});
+
+test("JPEGs go into a PDF without being re-encoded", async t => {
+  const file = fixture(t, "id-back.jpg");
+  const out = await convert("pdf", [file]);
+  assert.ok(fs.readFileSync(out).includes(fs.readFileSync(file)));
+});
+
+test("a PNG squeezed under a limit keeps its exact colours", async t => {
+  const file = fixture(t, "id-front.png");
+  const raw = Buffer.from(Array.from({ length: 256 * 256 * 3 }, (_, i) => [i / 3 & 255, i / 768, 90][i % 3]));
+  await sharp(raw, { raw: { width: 256, height: 256, channels: 3 } }).png({ compressionLevel: 0 }).toFile(file + ".png");
+  const out = await convert("img", [file + ".png"], { format: "png", maxKB: 150 });
+  assert.ok(fs.statSync(out).size <= 150000);
+  assert.deepEqual(await sharp(out).raw().toBuffer(), raw);
 });

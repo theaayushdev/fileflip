@@ -25,6 +25,7 @@
   "dependencies": {
     "docx": "^9.16.2",
     "electron": "^45.7.0",
+    "heic-decode": "^2.1.0",
     "mupdf": "^1.28.6",
     "pdf-lib": "^1.17.1",
     "qrcode": "^1.5.4",
