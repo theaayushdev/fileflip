@@ -86,7 +86,8 @@ test("unreadable images give a short error without file paths", async t => {
   }
 });
 
-const pixels = async (file) => { const { width, height } = await sharp(file).metadata(); return [width, height]; };
+// Read outputs into memory: on Windows sharp keeps files it opens locked, which blocks the cleanup.
+const pixels = async (file) => { const { width, height } = await sharp(fs.readFileSync(file)).metadata(); return [width, height]; };
 
 test("photos keep every pixel in each format", async t => {
   const file = fixture(t, "id-back.jpg");
@@ -112,7 +113,7 @@ test("transparent PNG to WebP is lossless and keeps transparency", async t => {
   const raw = Buffer.from(Array.from({ length: 64 * 64 * 4 }, (_, i) => i % 4 === 3 ? 128 : (i * 37) % 256));
   await sharp(raw, { raw: { width: 64, height: 64, channels: 4 } }).png().toFile(file + ".png");
   const out = await convert("img", [file + ".png"], { format: "webp" });
-  assert.deepEqual(await sharp(out).raw().toBuffer(), raw);
+  assert.deepEqual(await sharp(fs.readFileSync(out)).raw().toBuffer(), raw);
 });
 
 test("JPEGs go into a PDF without being re-encoded", async t => {
@@ -127,5 +128,5 @@ test("a PNG squeezed under a limit keeps its exact colours", async t => {
   await sharp(raw, { raw: { width: 256, height: 256, channels: 3 } }).png({ compressionLevel: 0 }).toFile(file + ".png");
   const out = await convert("img", [file + ".png"], { format: "png", maxKB: 150 });
   assert.ok(fs.statSync(out).size <= 150000);
-  assert.deepEqual(await sharp(out).raw().toBuffer(), raw);
+  assert.deepEqual(await sharp(fs.readFileSync(out)).raw().toBuffer(), raw);
 });

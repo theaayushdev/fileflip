@@ -110,7 +110,7 @@ button:focus-visible { outline: 1.5px solid var(--text); outline-offset: 2px; }
   display: grid; place-items: center;
   border-radius: 8px;
 }
-.result { cursor: grab; transition: transform 0.15s var(--ease); }
+.result { grid-template: minmax(0, 1fr) / minmax(0, 1fr); cursor: grab; transition: transform 0.15s var(--ease); }
 .result:hover { transform: scale(1.03); }
 .result:active { cursor: grabbing; }
 .result img { max-width: 100%; max-height: 100%; border-radius: 4px; box-shadow: 0 0 0 1px var(--line), 0 4px 12px -4px var(--shadow); background: #fff; }
