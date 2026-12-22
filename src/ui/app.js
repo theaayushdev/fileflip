@@ -431,6 +431,14 @@ async function paste() {
   } catch { feedback("Could not paste files."); }
 }
 
+async function browse() {
+  if (busy) return;
+  const before = files.length;
+  const next = await api.browseFiles();
+  if (busy || next.length === before) return;
+  showFiles(next);
+}
+
 function feedback(message) {
   if (result) $("out-meta").textContent = message;
   else status(message, "err");
@@ -447,6 +455,7 @@ async function copy() {
   }
 }
 
+$("add").onclick = browse;
 $("reverse").onclick = () => setFiles([...files].reverse());
 document.querySelectorAll(".minimize").forEach((b) => (b.onclick = () => api.minimize()));
 document.querySelectorAll(".close").forEach((b) => (b.onclick = close));
@@ -500,7 +509,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.altKey) return;
   if (e.ctrlKey || e.metaKey) {
-    const action = { v: paste, c: copy, k: custom.onclick }[e.key.toLowerCase()];
+    const action = { v: paste, c: copy, o: browse, k: custom.onclick }[e.key.toLowerCase()];
     if (action) {
       e.preventDefault();
       if (!busy && !e.repeat) action();

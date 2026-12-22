@@ -98,6 +98,7 @@ node bin/fileflip.js convert img --max 300 docs/samples/id-card.pdf
 | Key | Action |
 | --- | --- |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd> | Open the selected files after setup |
+| <kbd>Ctrl</kbd> + <kbd>O</kbd> | Browse for files to add, same as the **+** button |
 | <kbd>Ctrl</kbd> + <kbd>V</kbd> | Paste copied files or a screenshot into the popup |
 | <kbd>Ctrl</kbd> + <kbd>K</kbd> | Enter an image limit, then press Enter to save or Esc to discard |
 | <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> | Convert to PDF or DOCX, or open the image format menu. P / D / I also work. |

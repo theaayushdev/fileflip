@@ -1,5 +1,5 @@
 // fileflip — Electron main process: one small glass popup, converts the files it is given.
-import { app, BrowserWindow, ipcMain, shell, globalShortcut, Tray, Menu, nativeImage, screen } from "electron";
+import { app, BrowserWindow, ipcMain, shell, globalShortcut, Tray, Menu, nativeImage, screen, dialog } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -8,7 +8,7 @@ import { startJob } from "./jobs.js";
 import { sweepScratch } from "./scratch.js";
 import { MAX_FILES } from "./validate.js";
 import { pasteFiles, copyFiles, clearScreenshots, screenshotOutput } from "./clipboard.js";
-import { IMAGE_FORMATS, kindOf } from "./kinds.js";
+import { EXTENSIONS, IMAGE_FORMATS, kindOf } from "./kinds.js";
 import { explorerSelection } from "./windows-selection.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -220,6 +220,23 @@ handle("paste-files", async () => {
   const paths = filesFrom(await pasteFiles());
   if (selection !== files || !paths.length || !win?.isVisible()) return files;
   return select([...files, ...paths]);
+});
+let browsing = false;
+handle("browse-files", async () => {
+  if (browsing || active) return files;
+  browsing = true;
+  try {
+    // Some Linux dialogs match extensions case-sensitively, and iPhones write .HEIC.
+    const extensions = process.platform === "linux" ? EXTENSIONS.flatMap(e => [e, e.toUpperCase()]) : EXTENSIONS;
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+      title: "Add files",
+      buttonLabel: "Add",
+      defaultPath: files.length && !screenshotOutput(files[0]) ? path.dirname(files[0]) : app.getPath("home"),
+      filters: [{ name: "Supported files", extensions }],
+      properties: ["openFile", "multiSelections"],
+    });
+    return canceled || !filePaths.length ? files : select([...files, ...filePaths]);
+  } finally { browsing = false; }
 });
 handle("copy-files", async list => {
   if (!allowed(list)) throw new Error("Select a file first.");
