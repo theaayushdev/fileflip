@@ -64,15 +64,19 @@ node bin/fileflip.js convert img --max 300 docs/samples/id-card.pdf
 | I want to… | Select | Choose | Result |
 | --- | --- | --- | --- |
 | Meet an upload limit | A scan or photos | **IMG** + a size limit | One image within the limit, or an error if it cannot fit |
-| Export a PNG | One or more supported files | **Off** → **IMG** → **.png** | One PNG at full rendered resolution |
+| Export a PNG | One or more supported files | **Off** → **IMG** → **.png** | One PNG at full resolution |
 | Merge documents | Several PDFs, photos or Office files | **PDF** | One PDF in the order shown |
 | Shrink a PDF | One PDF | **PDF** | A separate copy only if it gets smaller |
 | Put photos in Word | One or more images | **DOCX** | One image per page |
 | Edit PDF text in Word | One PDF | **DOCX** | LibreOffice attempts editable conversion. Without it, each page becomes an image. |
 
-**Image format.** Click **IMG** and choose `.jpg`, `.jpeg`, `.png` or `.webp` beside it. Both JPEG extensions produce JPEG data. Use ↑ and ↓ to select, Enter to save or Esc to go back. A size limit may reduce image dimensions, especially for PNG.
+**Image format.** Click **IMG** and choose `.jpg`, `.jpeg`, `.png` or `.webp` beside it. Both JPEG extensions produce JPEG data. Use ↑ and ↓ to select, Enter to save or Esc to go back. With the limit **Off** (the default), images keep every pixel. With a limit, JPG and WebP keep as much detail as fits, and the result shows its final dimensions. PNG can't shrink without losing pixels, so Fileflip asks you to pick another format instead.
+
+**Quality.** A file already in the chosen format is copied unchanged, including its metadata. PNG keeps transparency, PDFs keep original JPEG data where possible, and documents render at 300 DPI (as low as 150 DPI for long ones). Combining many large photos into one image may scale them to fit.
 
 **Image layout.** Two pages sit side by side. Three or more fill a two-column grid in reading order. Click **Max size** or press **Ctrl+K** to type a custom limit in KB. Fileflip remembers your choice and uses 1,000 bytes per KB for upload limits.
+
+**Moving the popup.** Drag the card or any of the three bands.
 
 **File order and naming.** Drag a row to move it, use **Reverse** to flip the list, or click **×** on a row to remove it. Every batch produces one file beside the first input. Multiple inputs add `-combined` to its name. If a file already exists, Fileflip adds a number such as `scan (1).jpg`.
 
@@ -83,7 +87,7 @@ node bin/fileflip.js convert img --max 300 docs/samples/id-card.pdf
 
 - **Documents** — PDF, DOC, DOCX, ODT, RTF and TXT.
 - **Slides and spreadsheets** — PPT, PPTX, ODP, XLS, XLSX and ODS.
-- **Images** — JPG, PNG, WebP, GIF, TIFF, AVIF, HEIC, HEIF and BMP. Decoding depends on the codecs in your build.
+- **Images** — JPG, PNG, WebP, GIF, TIFF, AVIF, HEIC, HEIF (including iPhone photos) and BMP.
 - **Limits** — Up to 100 regular files totaling 128 MiB per job. Further limits apply to archives, page counts and rendered pixels. Jobs time out after three minutes. Symbolic links are skipped.
 - **Scans** — Fileflip does not perform OCR. A photo of text stays an image.
 

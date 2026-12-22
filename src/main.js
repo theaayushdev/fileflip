@@ -280,6 +280,21 @@ handle("minimize", () => {
 });
 handle("close", closePopup);
 
+// Moving the popup: main follows the real pointer, since page coordinates lag behind a moving window.
+let grip = null;
+ipcMain.on("move-start", event => {
+  if (!trusted(event)) return;
+  const p = screen.getCursorScreenPoint(), [x, y] = win.getPosition();
+  grip = { x: p.x - x, y: p.y - y };
+});
+ipcMain.on("move", event => {
+  if (!trusted(event) || !grip) return;
+  const p = screen.getCursorScreenPoint();
+  // setBounds, not setPosition: with display scaling on Windows the size would creep up.
+  win.setBounds({ x: p.x - grip.x, y: p.y - grip.y, width: WIN.w, height: WIN.h });
+});
+ipcMain.on("move-end", event => { if (trusted(event)) grip = null; });
+
 // ---------- lifecycle ----------
 
 app.on("second-instance", (_e, argv, cwd) => {

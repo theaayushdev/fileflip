@@ -5,7 +5,7 @@ document.body.classList.add(api.platform);
 let files = [];
 let busy = false;
 let focused = null;
-let maxKB = Number(localStorage.getItem("maxKB") ?? 300);
+let maxKB = Number(localStorage.getItem("maxKB") ?? 0);
 
 const KIND = {
   pdf: { exts: ["pdf"] },
@@ -315,10 +315,12 @@ let draggingOut = false;
 
 /** What the back shows: a converted result, or (Phone on the front) the original files. */
 function showResult(res) {
-  showBack({ files: [res.out], name: res.name, size: res.size, thumb: res.thumb });
+  showBack({ files: [res.out], name: res.name, size: res.size, pixels: res.pixels, thumb: res.thumb });
   // let the band show "Saved" for a moment, then turn the card over
   setTimeout(() => result && result.files[0] === res.out && $("card").classList.add("flipped"), 450);
 }
+
+const details = ({ size, pixels }) => `${kb(size)} · ${pixels ? pixels.join(" × ") + " px" : "drag it anywhere"}`;
 
 function showBack(res) {
   result = res;
@@ -332,7 +334,7 @@ function showBack(res) {
   $("phone").classList.remove("on");
   $("out-name").textContent = res.name;
   $("out-name").title = res.files.join("\n");
-  $("out-meta").textContent = `${kb(res.size)} · drag it anywhere`;
+  $("out-meta").textContent = details(res);
 }
 
 async function phoneFromFront() {
@@ -359,7 +361,7 @@ async function togglePhone() {
     $("qr").hidden = true;
     $("result").hidden = false;
     $("phone").classList.remove("on");
-    $("out-meta").textContent = `${kb(result.size)} · drag it anywhere`;
+    $("out-meta").textContent = details(result);
     return;
   }
   $("out-meta").textContent = "Starting…";
@@ -519,6 +521,40 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.key === "Enter" && focused && e.target === document.body) run(focused);
 });
+
+// drag the card or a band to move the popup; a press that barely moves is still a click
+let press = null;
+let swallowClick = false;
+document.addEventListener("pointerdown", (e) => {
+  swallowClick = false;
+  if (e.button !== 0 || !e.isPrimary || !e.target.closest(".card, .band") || e.target.closest("button, input, li, #result")) return;
+  press = { x: e.clientX, y: e.clientY, moved: false };
+  api.moveStart();
+});
+document.addEventListener("pointermove", (e) => {
+  if (!press) return;
+  if (!press.moved) {
+    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < 5) return;
+    press.moved = true;
+    document.body.setPointerCapture(e.pointerId);
+    document.body.classList.add("moving");
+  }
+  api.move();
+});
+function endMove() {
+  if (!press) return;
+  swallowClick = press.moved;
+  press = null;
+  document.body.classList.remove("moving");
+  api.moveEnd();
+}
+["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => document.addEventListener(ev, endMove));
+document.addEventListener("click", (e) => {
+  if (!swallowClick) return;
+  swallowClick = false;
+  e.stopPropagation();
+  e.preventDefault();
+}, true);
 
 // drag & drop: adds to the current files
 let moving = null;
