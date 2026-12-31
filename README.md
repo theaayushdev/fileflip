@@ -1,25 +1,18 @@
-<div align="center">
-  <img src="src/ui/icon.png" width="72" alt="" />
+# <img src="src/ui/icon.png" width="36" alt="" /> Fileflip
 
-# Fileflip
+Fileflip is a free desktop app for converting files offline. You can turn photos into a PDF, combine several documents into one attachment, or make a picture small enough to upload, right from the folder where you keep your files.
 
-**Convert, combine and shrink files offline, right from your file manager.**
+## Why use Fileflip?
 
-[Install](#install) · [Try the sample](#try-the-sample) · [Shortcuts](#shortcuts) · [Command line](#command-line) · [Privacy](PRIVACY.md)
+You’re filling out an application and the form says **“Upload one JPG, maximum 300 KB.”** You have a PDF with the front of your ID on one page and the back on another.
 
-</div>
+You could search for a PDF converter, download both pictures, find a tool to put them side by side, then shrink the result until the form accepts it. Along the way, you may have to upload a copy of your ID to websites you’ve never used before.
 
-A form asks for one JPG under 300 KB, but your scanner gave you a two-page PDF. With Fileflip, you can put both pages side by side in one image and set the size limit in the same window.
+**With Fileflip, you can do all three in one window.** Select the PDF, press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd>, choose **300K**, then **IMG → .jpg**. Fileflip saves a single picture beside your PDF. You can check that both sides are readable and drag it straight into the form.
 
-**Fileflip converts files on your computer.** You don’t need to find a converter website, upload a private document or download the result. Once you’ve installed Fileflip, you can use it offline without an account.
+**The conversion happens entirely on your computer.** After setup, you can use Fileflip even with Wi-Fi turned off. You don’t need an account, and Fileflip never sends your documents to a conversion website. You decide where to share the finished file.
 
-## How to use Fileflip
-
-1. After [setup](#install), **select your files** in GNOME Files on Linux or File Explorer on Windows (experimental).
-2. **Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd>**. Drag the files into the order you want.
-3. **Choose PDF, DOCX (Word) or IMG (image).** For an image, set a size limit if needed, then click **IMG** and choose a format.
-
-Fileflip saves one new file beside the first original. Your originals stay untouched. Drag the preview straight into a form or email, or click **Folder** to find the saved file.
+[Install Fileflip](#install) · [Try the sample](#try-the-sample) · [See more everyday uses](#everyday-uses) · [Privacy](PRIVACY.md)
 
 <p align="center">
   <img src="docs/media/demo.gif" width="760" alt="Fileflip converts a two-page PDF into a JPG under 300 KB, then combines two photos into a PDF." /><br/>
@@ -28,14 +21,38 @@ Fileflip saves one new file beside the first original. Your originals stay untou
 
 ## Everyday uses
 
-| Everyday task | What to do |
-| --- | --- |
-| Send a week’s receipts as one attachment | Select the photos and PDFs, put them in order and choose **PDF**. |
-| Upload an iPhone photo to a site that only accepts JPG | Select the HEIC photo and choose **IMG** → **.jpg**. |
-| Fit an ID scan into a 300 KB upload field | Select the scan, click **300K**, then choose **IMG** → **.jpg**. Fileflip remembers the limit for next time. |
-| Make a PDF smaller for email | Select one PDF and choose **PDF**. Fileflip saves a copy only if it gets smaller. |
-| Put photos into a Word document | Select the photos and choose **DOCX**. Each photo gets its own page. |
-| Save a screenshot as a PNG | Paste it into Fileflip with **Ctrl+V**, then choose **Off** → **IMG** → **.png**. Find it in **Downloads**. |
+### Send several files as one attachment
+
+Suppose you need to submit an expense report. You have two photos of paper receipts and a PDF invoice from your email. Select all three in your folder, press **Ctrl+Alt+C** and drag the invoice to the top of the list. Choose **PDF** to get one document with the invoice first and each receipt on its own page.
+
+You can drag the finished PDF straight into your email. The original photos and invoice stay where they were, so you can use them again later.
+
+### Make a photo fit an online form
+
+If a site won’t accept an iPhone photo, check whether it asks for a particular file type, a smaller file, or both.
+
+- **“JPG only”** means the site needs a different kind of file. Select your HEIC photo, choose **Off** for the size limit and choose **IMG → .jpg**.
+- **“File too large”** means there’s a size limit. If the form says 200 KB, click **Max size**, type `200`, press **Enter** and choose **IMG → .jpg**. Fileflip adjusts the picture to fit, so you don’t have to guess how much to shrink it.
+
+Fileflip remembers the limit. If you’re preparing several photos for the same form, you can convert them one at a time with the same setting. **Selecting them together makes one combined image.**
+
+### Work with a document you already have
+
+| What you need | What to choose | What you get |
+| --- | --- | --- |
+| A smaller PDF to email | Select one PDF and choose **PDF** | A smaller copy if Fileflip can reduce it. Searchable text stays searchable. |
+| Photos in a Word document | Select the photos and choose **DOCX** | A Word file with one photo per page, ready for you to add notes. |
+| A PDF version of a Word file | Select the document and choose **PDF** | A PDF you can send to someone who doesn’t have Word. Requires [LibreOffice](#office-support-optional). |
+| A screenshot you can attach | Paste it into an empty Fileflip window with **Ctrl+V** and choose **Off → IMG → .png** | A picture in your **Downloads** folder. |
+
+## How to use Fileflip
+
+After [setup](#install), open **Files** on Linux (GNOME) or **File Explorer** on Windows (experimental). The same shortcut works for all of the examples above.
+
+1. **Select your files and press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd>.** A small window opens with your selection. You can also right-click and choose **Convert with fileflip** from the [file manager menu](#3-enable-the-shortcut-and-right-click-menu).
+2. **Check the order.** Drag a file up or down, click **+** to add another, or click **×** to leave one out. Removing a file from this list leaves it on your computer.
+3. **Choose what you want to make.** Click **PDF** for a document, **DOCX** for Word or **IMG** for a picture. For pictures, set any size limit first, then choose JPG, PNG or WebP from the image menu.
+4. **Use the saved file.** Drag the preview into a form or email, press **Ctrl+C** to copy the file, or click **Folder** to find it beside the first file in your list. Fileflip adds a number to the name if a file already exists.
 
 ## Try the sample
 
@@ -62,6 +79,10 @@ The link works only on your local network. It expires after ten minutes or two m
 If you save files in a cloud-synced folder, your sync app may upload them separately. [Read more about privacy](PRIVACY.md).
 
 ## Install
+
+This is a one-time setup. Once the shortcut works, you can do everyday conversions without opening a terminal.
+
+[Shortcuts](#shortcuts) · [Conversion details](#conversion-details) · [Command line](#command-line) · [Troubleshooting](#troubleshooting)
 
 ### 1. Get Fileflip
 
@@ -105,7 +126,7 @@ You can also run `fileflip` to open an empty window and drop files into it.
 
 **Linux sandbox.** The popup needs a working Chromium sandbox. If your system blocks the npm-installed helper, see the [Debian package build instructions](docs/release.md#linux-x86-64). Command-line conversion works independently of the popup.
 
-### 4. Add Office support (optional)
+### Office support (optional)
 
 Install [LibreOffice](https://www.libreoffice.org/download/download-libreoffice/) to convert Office documents, presentations and spreadsheets. You can convert photos, merge PDFs and run the sample without it.
 
