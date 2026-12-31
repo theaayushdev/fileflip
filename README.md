@@ -221,3 +221,7 @@ npm start -- docs/samples/id-card.pdf
 [Website source](website/) · [Development guide](docs/development.md) · [How it works](docs/how-it-works.md) · [Builds and signature verification](docs/release.md) · [Report a security issue](SECURITY.md)
 
 Licensed under [AGPL-3.0-or-later](LICENSE).
+
+## Contact
+
+[theaayushdev07@gmail.com](mailto:theaayushdev07@gmail.com)

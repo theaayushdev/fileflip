@@ -234,7 +234,8 @@ dialog .primary{font-size:.86rem}
 .closing .primary{margin-top:28px}
 .credits{text-align:right;font-size:1.05rem}
 .credits>div:first-child a{font-weight:600}
-.legal{margin-top:18px;display:flex;gap:24px;font-size:.96rem}
+.credits>a{display:inline-block;margin-top:8px}
+.legal{margin-top:18px;display:flex;justify-content:flex-end;gap:24px;font-size:.96rem}
 @media(max-width:780px){
 .walk{width:min(100%,525px);margin:auto}
 .closing{background:linear-gradient(#092735f0,transparent 56%,#06161bf5 92%),url(lunar.webp) 72% 70%/cover}
